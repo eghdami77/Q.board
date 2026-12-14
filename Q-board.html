@@ -1,0 +1,2579 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>تخته هوشمند پیشرفته</title>
+<meta name="claude:search" content="تخته هوشمند کلاسی برای نوشتن و رسم با قلم، شکل‌های هندسی، نمودار و دایرهٔ مثلثاتی، جدول، ماتریس و فرمول ریاضی. امکان ضبط فیلم از تخته همراه با صدای میکروفون و خروجی PDF دارد. شبیه تخته‌سفید دیجیتال معلم.">
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;font-family:Vazirmatn,Tahoma,sans-serif;background:#e8edf5;user-select:none}
+#stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#cbd5e1;overflow:hidden}
+canvas{background:#fff;touch-action:none;cursor:crosshair;box-shadow:0 10px 30px #00000025;transform-origin:center center}
+.bar{position:fixed;left:8px;right:8px;display:flex;flex-wrap:wrap;gap:5px;align-items:center;justify-content:center;background:#fffffff5;border:1px solid #dbe3ef;border-radius:16px;padding:6px 8px;box-shadow:0 6px 22px #1e293b22;z-index:5}
+#top{top:8px}#bot{bottom:8px}
+button,select{font:inherit;font-size:12.5px;border:1px solid #d5deec;background:#fff;color:#1e293b;border-radius:10px;padding:5px 9px;cursor:pointer;display:inline-flex;align-items:center;gap:4px;transition:.15s}
+button:hover:not(:disabled){background:#f1f5f9}
+button.on{background:#4338ca;color:#fff;border-color:#4338ca}
+button:disabled{opacity:.35;cursor:not-allowed}
+.sep{width:1px;height:20px;background:#d5deec;margin:0 2px}
+.sw{width:22px;height:22px;border-radius:50%;padding:0;border:2px solid #fff;box-shadow:0 0 0 1px #cbd5e1}
+.sw.on{box-shadow:0 0 0 2.5px #4338ca}
+#insPdf{background:linear-gradient(135deg,#e11d48,#f97316);color:#fff;border:2px solid #9f1239;font-weight:800;box-shadow:0 3px 10px rgba(225,29,72,.35)}
+#insPdf:hover{filter:brightness(1.06);transform:translateY(-1px)}
+button[data-t="sel"]{background:linear-gradient(135deg,#6d28d9,#4f46e5);color:#fff;border:2px solid #3730a3;font-weight:800;box-shadow:0 3px 10px rgba(79,70,229,.35)}
+button[data-t="sel"]:hover{filter:brightness(1.07);transform:translateY(-1px)}
+button[data-t="sel"].on{background:linear-gradient(135deg,#7c3aed,#c026d3);color:#fff;border-color:#fef08a;box-shadow:0 0 0 2.5px #7c3aed,0 4px 14px rgba(192,38,211,.45)}
+#pdf{background:#dc2626;color:#fff;border-color:#dc2626;font-weight:700}
+#eqBtn{background:#059669;color:#fff;border-color:#059669;font-weight:700}
+#eqBtn:hover{background:#047857}
+#snapBtn{background:#0284c7;color:#fff;border-color:#0284c7;font-weight:700}
+#snapBtn:hover{background:#0369a1}
+.geoSel{background:#eef2ff;border-color:#a5b4fc;color:#1e1b4b;font-weight:600}
+b{font-weight:800}
+input[type=range]{width:90px;accent-color:#4338ca;vertical-align:middle}
+#sh{position:fixed;bottom:8px;left:8px;z-index:6;display:none}
+.hid .bar{display:none}.hid #sh{display:block}
+
+/* لایه شناور برای انیمیشن‌ها و گیف‌ها */
+#gifLayer{position:fixed;inset:0;pointer-events:none;z-index:3;overflow:hidden}
+.gifItem{position:absolute;transform-origin:center center;object-fit:contain;pointer-events:none}
+
+/* بنر راهنمای فیکس کردن آیتم درج‌شده */
+#fixHint{position:fixed;top:64px;left:50%;transform:translateX(-50%);background:#1e293b;color:#fff;padding:7px 16px;border-radius:999px;font-size:12.5px;box-shadow:0 8px 22px #0004;z-index:12;display:none;gap:10px;align-items:center}
+#fixHint button{background:#10b981;color:#fff;border:none;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700}
+
+/* منوی شناور انتخاب */
+#selMenu{position:fixed;display:none;gap:5px;background:#1e293b;color:#fff;padding:6px 10px;border-radius:12px;box-shadow:0 8px 20px #0004;z-index:10;flex-wrap:wrap}
+#selMenu button{background:#334155;color:#fff;border:none;font-size:12px;padding:4px 8px}
+#selMenu button:hover{background:#4338ca}
+#selMenu button.grpBtn.activeGrp{background:#059669}
+
+/* نشانگر تدریس */
+#laser{position:fixed;pointer-events:none;z-index:20;display:none;transform:translate(-20%,-20%);font-size:34px;filter:drop-shadow(0 0 8px rgba(220,38,38,.75))}
+
+/* لودینگ */
+#loader{position:fixed;inset:0;background:#0f172a88;color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;z-index:50;font-size:16px;gap:12px}
+.spin{width:38px;height:38px;border:4px solid #fff4;border-top-color:#fff;border-radius:50%;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+/* مودال ویرایشگر فرمول ریاضی (سبک Equation / MathType) */
+.modalBackdrop{position:fixed;inset:0;background:#0f172a77;display:none;align-items:center;justify-content:center;z-index:60;padding:16px}
+.modalCard{background:#fff;color:#0f172a;width:100%;max-width:620px;border-radius:18px;padding:18px;box-shadow:0 20px 45px #0005;display:flex;flex-direction:column;gap:12px;max-height:100%;overflow:auto}
+.modalCard h3{margin:0;font-size:16px;color:#059669;display:flex;align-items:center;justify-content:space-between}
+.tplGrid{display:flex;flex-wrap:wrap;gap:6px;background:#f8fafc;border:1px solid #e2e8f0;padding:8px;border-radius:12px}
+.tplBtn{background:#fff;border:1px solid #cbd5e1;color:#0f172a;padding:5px 10px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer}
+.tplBtn:hover{background:#ecfdf5;border-color:#059669;color:#065f46}
+.eqInput{width:100%;font-family:Vazirmatn,Tahoma,sans-serif;border:1.5px solid #cbd5e1;border-radius:10px;padding:9px 12px;font-size:15px;direction:rtl;text-align:right;outline:none}
+.eqInput:focus{border-color:#059669}
+#omCard>*{flex-shrink:0}
+.eqPreviewBox{min-height:84px;background:#f8fafc;border:1.5px dashed #94a3b8;border-radius:12px;padding:14px;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700;color:#0f172a;text-align:center;overflow-x:auto}
+.modalRow{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.fmtBtns{display:flex;gap:8px;margin-top:4px}
+.fmtBtn{flex:1;justify-content:center;padding:10px;font-weight:700;font-size:13.5px}
+.pdfPickSel{width:100%;padding:8px 12px;font-size:14px;border-radius:10px;border:1.5px solid #cbd5e1;background:#f8fafc}
+
+/* دکمه و نشانگر ضبط ویدیو */
+#recBtn{background:linear-gradient(135deg,#ef4444,#9f1239);color:#fff;border:2px solid #7f1d1d;font-weight:800;box-shadow:0 3px 10px rgba(185,28,28,.35)}
+#recBtn:hover{filter:brightness(1.08)}
+#recBtn.recording{background:#111827;border-color:#ef4444;animation:recPulse 1.2s infinite}
+@keyframes recPulse{50%{box-shadow:0 0 0 4px rgba(239,68,68,.45)}}
+.recDot{width:9px;height:9px;border-radius:50%;background:#ef4444;display:inline-block;animation:recBlink 1s steps(2,start) infinite}
+@keyframes recBlink{to{visibility:hidden}}
+body.hid.recording #toast{position:fixed;left:50%;top:72px;transform:translateX(-50%);background:#1e293b;color:#fff;padding:9px 18px;border-radius:14px;font-size:13px;line-height:1.8;box-shadow:0 10px 26px #0005;z-index:80;display:none;max-width:92%;text-align:center}
+
+/* پوستهٔ اصلی برنامه (برای چرخش ۹۰ درجه در حالت افقی/عمودی) */
+#app{position:fixed;left:0;top:0;width:100%;height:100%;overflow:hidden;transform-origin:0 0}
+.vgrp{display:inline-flex;border:1px solid #d5deec;border-radius:10px;overflow:hidden}
+.vgrp button{border:none;border-radius:0}
+.vgrp button+button{border-right:1px solid #d5deec}
+#mobBtn{background:#0f766e;color:#fff;border-color:#0f766e;font-weight:700}
+#mobBtn:hover:not(:disabled){background:#115e59}
+#mobBtn.on{background:#134e4a;box-shadow:0 0 0 2.5px #5eead4}
+
+/* حالت نمایش موبایل: نوارهای فشرده، تک‌خطی و قابل اسکرول افقی، دکمه‌های لمسی‌تر */
+body.mobile .bar{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;overflow-y:hidden;left:4px;right:4px;padding:5px 6px;gap:4px;border-radius:12px;scrollbar-width:none;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+body.mobile .bar::-webkit-scrollbar{display:none}
+body.mobile .bar>*{flex:0 0 auto}
+body.mobile #top{top:4px}body.mobile #bot{bottom:4px}
+body.mobile button,body.mobile select{font-size:12px;padding:7px 10px;min-height:36px;white-space:nowrap}
+body.mobile #cols{display:inline-flex;gap:6px}
+body.mobile .sw{width:30px;height:30px;min-height:0;padding:0}
+body.mobile input[type=range]{width:72px}
+body.mobile #fixHint{top:56px;max-width:94%;width:max-content;font-size:11.5px;border-radius:16px;flex-wrap:wrap;justify-content:center;text-align:center;padding:7px 12px}
+body.mobile #selMenu{max-width:96%}
+body.mobile #sh{bottom:6px;left:6px;padding:9px 14px}
+body.mobile body.mobile .modalBackdrop{padding:8px}
+body.mobile .modalCard{padding:12px;gap:10px}
+body.mobile .eqInput,body.mobile .pdfPickSel{font-size:16px}
+body.mobile .eqPreviewBox{font-size:22px;min-height:64px}
+body.mobile #toast{top:60px;font-size:12px}
+
+.ic{font-size:21px;line-height:1;padding:3px 11px}
+#htmlBtn.on{background:#b91c1c;color:#fff;border-color:#b91c1c}
+#htmlWin{position:absolute;left:6%;top:70px;width:70%;height:66%;z-index:4;background:#fff;border:2px solid #4338ca;border-radius:12px;display:flex;flex-direction:column;box-shadow:0 12px 34px #0006;overflow:hidden}
+.hwBar{display:flex;justify-content:space-between;align-items:center;gap:6px;background:#4338ca;color:#fff;padding:5px 10px;cursor:move;touch-action:none;font-size:12.5px}
+.hwBar button{background:#ffffff30;color:#fff;border:none}
+#htmlWin iframe{flex:1;border:0;width:100%;background:#fff}
+.hwGrip{position:absolute;right:0;bottom:0;width:28px;height:28px;cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,transparent 50%,#4338ca 50%)}
+#recPanel{position:fixed;top:8px;left:8px;z-index:30;display:none;align-items:center;gap:8px;background:#111827;color:#fff;border:2px solid #ef4444;border-radius:14px;padding:6px 10px;box-shadow:0 6px 18px #0006;font-weight:700}
+body.recording #recPanel{display:flex}
+#recPanel button{background:#374151;color:#fff;border:none;font-weight:700;min-height:34px}
+#recPanel #recStop{background:#dc2626}
+#recMic{width:24px;height:24px;border-radius:50%;background:#475569;display:inline-flex;align-items:center;justify-content:center;font-size:12px}
+#ctl3d{bottom:64px;top:auto;z-index:7}
+body.mobile #ctl3d{bottom:56px}
+.tplBtn.on,#syT button.on{background:#4338ca;color:#fff}
+#omCard{max-width:640px}
+</style>
+</head>
+<body>
+<div id="app">
+
+<div class="bar" id="top">
+ <b>تخته هوشمند</b><span class="sep"></span>
+ <span class="vgrp" title="جهت نمایش صفحه"><button id="vLand">▭ افقی</button><button id="vPort">▯ عمودی</button></span>
+ <button id="mobBtn" title="نمایش بهینه برای موبایل">📱 نمایش موبایل</button>
+ <span class="sep"></span>
+ <button data-bg="white">سفید</button>
+ <button data-bg="grid">شبکه‌ای</button>
+ <button data-bg="lined">خط‌دار</button>
+ <button data-bg="dots">نقطه‌ای</button>
+ <span class="sep"></span>
+ <button id="ax">محور مختصات</button>
+ <button id="ax10">محور تا ۱۰ واحد</button>
+ <span class="sep"></span>
+ <button id="insImg">🖼️ درج عکس</button>
+ <button id="insGif">🎞️ درج GIF</button>
+ <button id="insPdf">📄 درج PDF</button>
+ <button id="htmlBtn" title="درج و فعال‌سازی یک فایل HTML روی تخته؛ با کلیک دوباره غیرفعال می‌شود">🌐 درج HTML</button>
+ <input type="file" id="fImg" accept="image/*" hidden>
+ <input type="file" id="fGif" accept="image/gif,image/webp,image/*" hidden>
+ <input type="file" id="fPdf" accept="application/pdf" hidden>
+ <span class="sep"></span>
+ <button id="zOut" title="کوچک‌نمایی">🔍−</button>
+ <button id="zRst" title="زوم ۱۰۰٪"><span id="zVal">۱۰۰٪</span></button>
+ <button id="zIn" title="بزرگ‌نمایی">🔍+</button>
+ <span class="sep"></span>
+ <button id="un" class="ic" title="مرحلهٔ قبل (برگشت)">↶</button><button id="re" class="ic" title="مرحلهٔ بعد (جلو)">↷</button><span class="sep"></span><button id="pv" title="صفحهٔ قبل">›</button><span id="pg">۱/۱</span><button id="nx" title="صفحهٔ بعد">‹</button><button id="ad">+ صفحه</button>
+ <span class="sep"></span>
+ <button id="snapBtn">📸 عکس از صفحه</button>
+ <button id="recBtn" title="شروع ضبط فیلم از صفحه (ذخیره با فرمت MP4)؛ برای پایان، دوباره کلیک کنید">🎥 ضبط صفحه</button>
+ <button id="fs">تمام‌صفحه</button>
+ <button id="hd">پنهان‌سازی</button>
+ <button id="pdf">خروجی PDF</button>
+</div>
+
+<div id="fixHint">
+ <span>بکشید برای انتقال، گوشه‌ها برای تغییر سایز، دسته ↻ بالا برای چرخش؛ با یک کلیک به عنوان پس‌زمینه فیکس می‌شود</span>
+ <button type="button" id="editNowBtn" style="display:none;background:#6366f1">✎ ویرایش</button>
+ <button type="button" id="fixNowBtn">✓ فیکس کن</button>
+</div>
+
+<div id="gifLayer"></div>
+<div id="stage"><canvas id="cv"></canvas></div>
+<div id="laser">👆</div>
+
+<div id="selMenu">
+ <span id="selTitle" style="font-size:12px;align-self:center;color:#cbd5e1">انتخاب‌شده:</span>
+ <button id="mGrp" class="grpBtn" style="display:none">🔗 گروه محور و سهمی</button>
+ <button id="mEdit" style="display:none">✎ ویرایش</button>
+ <button id="mCopy">📋 کپی</button>
+ <button id="mCut">✂️ برش</button>
+ <button id="mDel">🗑️ حذف</button>
+ <button id="mClose">✕</button>
+</div>
+
+<!-- پنجره انتخاب شماره صفحه PDF -->
+<div class="modalBackdrop" id="pdfPickModal">
+ <div class="modalCard" style="max-width:420px">
+  <h3>
+   <span>📄 انتخاب صفحه فایل PDF</span>
+   <button type="button" id="closePdfPickX" style="padding:2px 8px">✕</button>
+  </h3>
+  <div id="pdfPickInfo" style="font-size:13px;color:#334155">کدام صفحه از PDF درج شود؟</div>
+  <div>
+   <label for="pdfPageSelect" style="font-size:12.5px;font-weight:600;color:#334155;display:block;margin-bottom:6px">شماره صفحه را از منوی کشویی انتخاب کنید:</label>
+   <select id="pdfPageSelect" class="pdfPickSel"></select>
+  </div>
+  <div class="modalRow" style="justify-content:flex-end;margin-top:6px">
+   <button type="button" id="cancelPdfPick">انصراف</button>
+   <button type="button" id="confirmPdfPick" style="background:#dc2626;color:#fff;border-color:#dc2626;font-weight:700">✓ درج صفحه انتخاب‌شده</button>
+  </div>
+ </div>
+</div>
+
+<!-- پنجرهٔ عمومی درج و ویرایش -->
+<div class="modalBackdrop" id="omModal"><div class="modalCard" id="omCard">
+ <h3><span id="omTitle"></span><button type="button" id="omX" style="padding:2px 8px">✕</button></h3>
+ <div id="omBody" style="display:flex;flex-direction:column;gap:10px"></div>
+ <div class="eqPreviewBox" id="omPvBox"><canvas id="omPv" width="560" height="260" style="width:100%;max-width:560px;height:auto;background:#fff;border-radius:8px"></canvas></div>
+ <div class="modalRow" style="justify-content:flex-end"><button type="button" id="omCancel">انصراف</button><button type="button" id="omOk" style="background:#059669;color:#fff;border-color:#059669;font-weight:700">✓ درج روی تخته</button></div>
+</div></div>
+<div id="ctl3d" class="bar" style="display:none"><b>🧊 حجم</b>
+ <button data-r="ry-">◀</button><button data-r="ry+">▶</button><button data-r="rx-">▲</button><button data-r="rx+">▼</button><button data-r="rz-">⟲</button><button data-r="rz+">⟳</button>
+ <button id="d3Btn">✋ چرخش با کشیدن</button><button id="wireBtn">▦ شفاف / توپر</button>
+ <span style="font-size:12px">عرض <input type="range" id="s3x" min="0.3" max="2.2" step="0.05"></span>
+ <span style="font-size:12px">ارتفاع <input type="range" id="s3y" min="0.3" max="2.2" step="0.05"></span>
+ <span style="font-size:12px">عمق <input type="range" id="s3z" min="0.3" max="2.2" step="0.05"></span>
+ <span id="s3tw" style="font-size:12px;display:none">نسبت بالا <input type="range" id="s3t" min="0.1" max="0.95" step="0.05"></span>
+</div>
+
+<!-- پنجره ذخیره عکس از صفحه (PNG / JPG) -->
+<div class="modalBackdrop" id="snapModal">
+ <div class="modalCard" style="max-width:420px">
+  <h3>
+   <span>📸 ذخیره عکس از صفحه</span>
+   <button type="button" id="closeSnapX" style="padding:2px 8px">✕</button>
+  </h3>
+  <div style="font-size:13px;color:#334155;line-height:1.7">
+   از صفحه فعلی تخته عکس گرفته شد. فرمت دلخواه را برای ذخیره انتخاب کنید:
+  </div>
+  <div class="fmtBtns">
+   <button type="button" id="savePng" class="fmtBtn" style="background:#0284c7;color:#fff;border-color:#0284c7">ذخیره با فرمت PNG</button>
+   <button type="button" id="saveJpg" class="fmtBtn" style="background:#0f766e;color:#fff;border-color:#0f766e">ذخیره با فرمت JPG</button>
+  </div>
+ </div>
+</div>
+
+<div id="recPanel"><span class="recDot"></span><span id="recBadgeTime">۰۰:۰۰</span><span id="recMic" title="نشانگر صدای میکروفون">🎤</span><button type="button" id="recPause">⏸ مکث</button><button type="button" id="recStop">⏹ توقف</button></div>
+<div id="toast"></div>
+
+<div id="loader"><div class="spin"></div><div id="loadTxt">در حال پردازش...</div></div>
+
+<div class="bar" id="bot">
+ <button data-t="ptr" id="ptrBtn">👆 اشاره‌گر</button>
+ <select id="ptrType" title="نوع اشاره‌گر">
+  <option value="👆">انگشت 👆</option>
+  <option value="✒️">قلم ✒️</option>
+  <option value="➔">فلش ➔</option>
+ </select>
+ <button data-t="sel">✂️ انتخاب</button>
+ <span class="sep"></span>
+ <button data-t="pen">✏️ قلم</button>
+ <button data-t="hl">🖍 هایلایتر</button>
+ <button data-t="er">🧽 پاک‌کن</button>
+ <button data-t="line">خط</button>
+ <button data-t="arrow">پیکان</button>
+ <select id="geoMenu" class="geoSel" title="درج خطوط هندسی (شبیه ورد)">
+  <option value="">📐 درج خطوط هندسی...</option>
+  <option value="line">━━ خط صاف</option>
+  <option value="dotted">···· خط نقطه‌چین</option>
+  <option value="dashed">--- خط خط‌چین</option>
+  <option value="wave">〰️ خط منحنی ساده</option>
+  <option value="chevron">⌄ خط منحنی هفتی</option>
+  <option value="arrow">➔ خط فلش‌دار</option>
+  <option value="dblarrow">⇄ خط دوطرفه</option>
+ </select>
+ <select id="shapeMenu" class="geoSel" title="شکل‌های دوبعدی"></select>
+ <button id="angBtn" title="رسم زاویه با اندازهٔ دلخواه">∠ زاویه</button>
+ <select id="fnMenu" class="geoSel" title="توابع معروف با محور"></select>
+ <button id="trigBtn" title="نمودار و دایرهٔ مثلثاتی">〰️ مثلثات</button>
+ <select id="solidMenu" class="geoSel" title="حجم‌های سه‌بعدی"></select>
+ <button id="chartBtn">📊 نمودار آماری</button>
+ <button id="matBtn">▦ ماتریس</button>
+ <button id="tblBtn" title="درج جدول با سطر و ستون دلخواه">▤ جدول</button>
+ <button id="symBtn">Ω نماد</button>
+ <button data-t="text">متن</button>
+ <button id="eqBtn">∑ فرمول ریاضی</button>
+ <span class="sep"></span>
+ <span id="cols"></span>
+ <span>ضخامت</span><input type="range" id="wd" min="1" max="30" value="4"><b id="wv">۴</b>
+ <span class="sep"></span>
+ <button id="cl">پاک‌کردن صفحه</button>
+</div>
+<button id="sh">نمایش نوار</button>
+</div>
+
+<script>
+if(window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+let W,H,CX,CY,U;
+const appEl=document.getElementById('app');
+let AW=innerWidth,AH=innerHeight,rotated=false,viewMode='auto',mobile=false;
+const screenOrient=()=>innerWidth>=innerHeight?'land':'port';
+const effMode=()=>viewMode==='auto'?screenOrient():viewMode;
+// اگر جهت انتخابی کاربر با جهت واقعی صفحه‌نمایش فرق داشته باشد، کل برنامه ۹۰ درجه می‌چرخد تا تمام صفحه را بپوشاند
+function layoutApp(){
+ const vw=innerWidth,vh=innerHeight;
+ rotated=effMode()!==screenOrient();
+ AW=rotated?vh:vw;AH=rotated?vw:vh;
+ appEl.style.width=AW+'px';appEl.style.height=AH+'px';
+ appEl.style.transform=rotated?`translate(${vw}px,0) rotate(90deg)`:'none';
+}
+const toApp=(cx,cy)=>rotated?[cy,innerWidth-cx]:[cx,cy];
+function geo(){W=AW;H=AH;CX=W/2;CY=H/2;U=Math.max(20,(W/2-70)/5)}
+try{const sv=JSON.parse(localStorage.getItem('qboard.view')||'{}');if(sv.m==='land'||sv.m==='port')viewMode=sv.m;mobile=!!sv.mob}catch(e){}
+if(mobile)document.body.classList.add('mobile');
+layoutApp();geo();
+
+const cv=document.getElementById('cv'),$=i=>document.getElementById(i);
+const fa=n=>String(n).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]).replace(/-/g,'−');
+const mk=(ax,pa)=>({
+ bg:'white',pdfBg:null,ax,axMax:5,pa,
+ axDx:0,axDy:0,axScale:1,axRot:0,
+ paDx:0,paDy:0,paScale:1,paRot:0,
+ grpAxPa:true,
+ u:50,items:[],undo:[],redo:[]
+});
+const pages=[mk(false,false)];
+let cur=0,tool='pen',color='#1e293b',cu=null,erased=false,baseScale=1,zoom=1,panX=0,panY=0,isPanning=false,panStart=[0,0];
+
+let lassoPts=[], selIdx=[], selSpecial=[], selBox=null, dragSel=false, dragMode=null, dragStart=[0,0], dragSnapItems=null, dragInitAx={}, clipboard=[];
+// حالت انتقال، تغییر سایز و چرخش اولیه آیتم درج‌شده قبل از فیکس شدن با یک کلیک
+let pendingMove=null, pendingMode=null, pendingCorner=null, pendingMoved=false, pendingStart=[0,0], pendingInitBox=null;
+
+const P=()=>pages[cur];
+const isBox=it=>it.t==='img'||it.t==='gif'||it.t==='obj';
+const COLS=['#1e293b','#dc2626','#2563eb','#16a34a','#d97706','#7c3aed'];
+$('cols').innerHTML=COLS.map(c=>`<button class="sw" data-c="${c}" style="background:${c}"></button>`).join('');
+
+const imgCache={};
+function getImg(src){
+ if(!imgCache[src]){const im=new Image();im.onload=()=>draw();im.src=src;imgCache[src]=im}
+ return imgCache[src];
+}
+function loadImageAsync(src){
+ return new Promise((resolve,reject)=>{
+  if(imgCache[src] && imgCache[src].complete && imgCache[src].naturalWidth>0){
+   resolve(imgCache[src]);
+   return;
+  }
+  const im=new Image();
+  im.onload=()=>{imgCache[src]=im;resolve(im)};
+  im.onerror=err=>reject(err||new Error('خطا در بارگذاری تصویر صفحه PDF'));
+  im.src=src;
+ });
+}
+
+// همگام‌سازی انیمیشن‌ها و گیف‌ها با مختصات بوم و زوم
+function syncGifs(){
+ const layer=$('gifLayer');
+ layer.innerHTML='';
+ const r=cvRect();
+ const sx=r.width/W, sy=r.height/H;
+ P().items.forEach(it=>{
+  if(it.t!=='gif') return;
+  const el=document.createElement('img');
+  el.src=it.src;
+  el.className='gifItem';
+  const cx=it.x+it.w/2, cy=it.y+it.h/2;
+  const rot=it.rot||0;
+  el.style.left=((r.left + (cx - it.w/2)*sx))+'px';
+  el.style.top=((r.top + (cy - it.h/2)*sy))+'px';
+  el.style.width=(it.w*sx)+'px';
+  el.style.height=(it.h*sy)+'px';
+  el.style.transform=`rotate(${rot}rad)`;
+  layer.appendChild(el);
+ });
+}
+
+function bgDraw(c,p){
+ c.fillStyle='#fff';c.fillRect(0,0,W,H);
+ if(p.bg=='grid'){const s=U/4;c.lineWidth=1;
+  for(let i=-Math.ceil(CX/s);i<=Math.ceil(CX/s);i++){c.strokeStyle=i%4?'#d6e4f7':'#a9c3eb';c.beginPath();c.moveTo(CX+i*s,0);c.lineTo(CX+i*s,H);c.stroke()}
+  for(let i=-Math.ceil(CY/s);i<=Math.ceil(CY/s);i++){c.strokeStyle=i%4?'#d6e4f7':'#a9c3eb';c.beginPath();c.moveTo(0,CY+i*s);c.lineTo(W,CY+i*s);c.stroke()}}
+ if(p.bg=='lined'){c.strokeStyle='#b3d1fa';c.lineWidth=1.3;for(let y=70;y<H;y+=44){c.beginPath();c.moveTo(0,y);c.lineTo(W,y);c.stroke()}}
+ if(p.bg=='dots'){c.fillStyle='#94a3b8';for(let x=40;x<W;x+=40)for(let y=40;y<H;y+=40){c.beginPath();c.arc(x,y,1.8,0,7);c.fill()}}
+
+ if(p.pdfBg && p.pdfBg.src){
+  const im=getImg(p.pdfBg.src);
+  if(im.complete && im.naturalWidth>0){
+   c.save();
+   const cx=p.pdfBg.x+p.pdfBg.w/2, cy=p.pdfBg.y+p.pdfBg.h/2;
+   c.translate(cx,cy); if(p.pdfBg.rot) c.rotate(p.pdfBg.rot);
+   c.drawImage(im,-p.pdfBg.w/2,-p.pdfBg.h/2,p.pdfBg.w,p.pdfBg.h);
+   c.restore();
+  }
+ }
+}
+
+const axBase=(mx,w,h,u)=>mx>=10?Math.max(14,Math.min(u*0.62,(Math.min(w,h)*0.36)/10)):u;
+function getAxesMetrics(p){
+ const maxN=p.axMax||5;
+ const baseUnit=axBase(maxN,W,H,U);
+ const sc=p.axScale||1;
+ const u=baseUnit*sc;
+ const ox=CX+(p.axDx||0);
+ const oy=CY+(p.axDy||0);
+ const xMin=ox-maxN*u-32*sc;
+ const xMax=ox+maxN*u+32*sc;
+ const ySpan=Math.min(maxN, Math.floor((Math.min(W,H)*0.42)/u));
+ const yTop=oy-ySpan*u-24*sc;
+ const yBot=oy+ySpan*u+30*sc;
+ return {maxN, ySpan, u, sc, ox, oy, xMin, xMax, yTop, yBot};
+}
+
+function getAxesBox(p){
+ const m=getAxesMetrics(p);
+ const cx=(m.xMin+m.xMax)/2, cy=(m.yTop+m.yBot)/2;
+ const w=Math.max(40, m.xMax-m.xMin), h=Math.max(40, m.yBot-m.yTop);
+ return {x:cx-w/2, y:cy-h/2, w, h, cx, cy, rot:p.axRot||0};
+}
+
+function getParaBox(p){
+ const sc=p.paScale||1;
+ const u=U*sc;
+ const ox=CX+(p.paDx||0);
+ const oy=CY+(p.paDy||0);
+ const spanX=2.2*u;
+ const h=Math.max(60, 4*u+14*sc);
+ const topY=oy-4*u;
+ const cx=ox, cy=topY+h/2;
+ return {x:cx-spanX, y:cy-h/2, w:spanX*2, h, cx, cy, rot:p.paRot||0};
+}
+
+function axes(c,p){
+ const {maxN, ySpan, u, sc, ox, oy, xMin, xMax, yTop, yBot}=getAxesMetrics(p);
+ const xe=xMax;
+ c.save();
+ c.translate(ox,oy);
+ if(p.axRot) c.rotate(p.axRot);
+ c.translate(-ox,-oy);
+ c.direction='ltr';c.strokeStyle=c.fillStyle='#0f172a';c.lineWidth=2.4*sc;
+ c.beginPath();c.moveTo(xMin,oy);c.lineTo(xe-8*sc,oy);c.moveTo(ox,yBot);c.lineTo(ox,yTop+12*sc);c.stroke();
+ c.beginPath();c.moveTo(xe,oy);c.lineTo(xe-18*sc,oy-7*sc);c.lineTo(xe-18*sc,oy+7*sc);c.fill();
+ c.beginPath();c.moveTo(ox,yTop);c.lineTo(ox-7*sc,yTop+18*sc);c.lineTo(ox+7*sc,yTop+18*sc);c.fill();
+ const step = maxN>=10 ? 2 : 1;
+ const fSize = Math.max(11, Math.round((maxN>=10?14:18)*sc));
+ c.font=`600 ${fSize}px Vazirmatn,Tahoma`;c.textAlign='center';c.lineWidth=4*sc;c.lineJoin='round';
+ const lab=(t,x,y)=>{c.strokeStyle='#fff';c.strokeText(t,x,y);c.fillText(t,x,y)};
+ for(let i=-maxN;i<=maxN;i+=step){if(!i)continue;const x=ox+i*u;c.fillRect(x-1*sc,oy-5*sc,2*sc,10*sc);lab(fa(i),x,oy+22*sc)}
+ for(let i=-ySpan;i<=ySpan;i+=step){if(!i)continue;const y=oy-i*u;c.fillRect(ox-5*sc,y-1*sc,10*sc,2*sc);lab(fa(i),ox-22*sc,y+5*sc)}
+ lab('O',ox-14*sc,oy+20*sc);c.font=`italic 700 ${Math.max(14,Math.round(22*sc))}px Georgia,serif`;lab('x',xe-4*sc,oy-16*sc);lab('y',ox+20*sc,yTop+24*sc);c.restore()
+}
+
+function para(c,p){
+ const sc=p.paScale||1;
+ const u=U*sc;
+ const ox=CX+(p.paDx||0);
+ const oy=CY+(p.paDy||0);
+ const topLimit=oy-4.2*u;
+ c.save();
+ c.translate(ox,oy);
+ if(p.paRot) c.rotate(p.paRot);
+ c.translate(-ox,-oy);
+ c.strokeStyle='#dc2626';c.lineWidth=3.8*sc;c.lineJoin='round';c.beginPath();let st=0;
+ for(let dx=-2.1*u;dx<=2.1*u;dx+=2){const px=ox+dx, x=dx/u, py=oy-x*x*u;
+  if(py<topLimit){if(st){c.stroke();c.beginPath();st=0}continue}
+  st?c.lineTo(px,py):c.moveTo(px,py);st=1}
+ c.stroke();c.fillStyle='#dc2626';c.strokeStyle='#fff';c.lineWidth=2*sc;
+ [-2,-1,0,1,2].forEach(k=>{const py=oy-k*k*u;if(py<topLimit)return;c.beginPath();c.arc(ox+k*u,py,6*sc,0,7);c.fill();c.stroke()});
+ c.direction='ltr';c.textAlign='left';c.font=`italic 700 ${Math.max(14,Math.round(24*sc))}px Georgia,serif`;
+ c.fillText('y = x²',ox+1.5*u+16*sc,Math.max(topLimit+18*sc, oy-2.25*u-10*sc));c.restore()
+}
+
+function drawGeoLine(c, it){
+ const [a,b]=[it.a,it.b];
+ const style=it.geoStyle||'line';
+ c.save();
+ c.strokeStyle=it.c; c.fillStyle=it.c; c.lineWidth=it.w;
+ if(style==='dotted') c.setLineDash([2, it.w*2.6+4]);
+ else if(style==='dashed') c.setLineDash([12+it.w, 8+it.w]);
+
+ if(style==='wave'){
+  const dx=b[0]-a[0], dy=b[1]-a[1], len=Math.hypot(dx,dy)||1;
+  const ang=Math.atan2(dy,dx), amp=Math.max(12, Math.min(28, len*0.14));
+  const steps=Math.max(24, Math.floor(len/4));
+  c.beginPath();
+  for(let i=0;i<=steps;i++){
+   const t=i/steps, lx=t*len, ly=Math.sin(t*Math.PI*2)*amp;
+   const px=a[0]+lx*Math.cos(ang)-ly*Math.sin(ang);
+   const py=a[1]+lx*Math.sin(ang)+ly*Math.cos(ang);
+   i===0?c.moveTo(px,py):c.lineTo(px,py);
+  }
+  c.stroke();
+ } else if(style==='chevron'){
+  const dx=b[0]-a[0], dy=b[1]-a[1], len=Math.hypot(dx,dy)||1;
+  const ang=Math.atan2(dy,dx), h=Math.max(14, Math.min(34, len*0.18));
+  const midX=(a[0]+b[0])/2 - h*Math.sin(ang);
+  const midY=(a[1]+b[1])/2 + h*Math.cos(ang);
+  c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(midX,midY);c.lineTo(b[0],b[1]);c.stroke();
+ } else {
+  c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.stroke();
+  if(style==='arrow' || style==='dblarrow'){
+   c.setLineDash([]);
+   const g=Math.atan2(b[1]-a[1],b[0]-a[0]), L=14+it.w*2;
+   [-.45,.45].forEach(d=>{c.beginPath();c.moveTo(b[0],b[1]);c.lineTo(b[0]-L*Math.cos(g+d),b[1]-L*Math.sin(g+d));c.stroke()});
+   if(style==='dblarrow'){
+    const g2=g+Math.PI;
+    [-.45,.45].forEach(d=>{c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(a[0]-L*Math.cos(g2+d),a[1]-L*Math.sin(g2+d));c.stroke()});
+   }
+  }
+ }
+ c.restore();
+}
+
+function item(c,it,forSnap=false){c.save();c.lineCap=c.lineJoin='round';
+ if(it.t=='obj'){drawObj(c,it);c.restore();return}
+ if(it.t=='img' || (it.t=='gif' && forSnap)){
+  const im=getImg(it.src);
+  if(im.complete && im.naturalWidth>0){
+   const cx=it.x+it.w/2, cy=it.y+it.h/2;
+   c.translate(cx,cy); if(it.rot) c.rotate(it.rot);
+   c.drawImage(im,-it.w/2,-it.h/2,it.w,it.h);
+  }
+  c.restore();return;
+ }
+ if(it.t=='gif') { c.restore(); return; }
+ if(it.t=='text'){
+  const L=it.s.split('\n'), w=Math.max(...L.map(l=>l.length))*it.z*0.6 + 10, h=L.length*it.z*1.5;
+  const cx=it.x-w/2, cy=it.y+h/2;
+  c.translate(cx,cy); if(it.rot) c.rotate(it.rot); c.translate(-cx,-cy);
+  c.direction='rtl';c.font=`600 ${it.z}px Vazirmatn,Tahoma`;c.fillStyle=it.c;c.textAlign='right';c.textBaseline='top';
+  L.forEach((l,i)=>c.fillText(l,it.x,it.y+i*it.z*1.5));c.restore();return
+ }
+ c.strokeStyle=it.c;c.lineWidth=it.w;
+ if(it.t=='pen'||it.t=='hl'){if(it.t=='hl'){c.globalAlpha=.35;c.lineWidth=it.w*3.2}
+  const p=it.p;c.beginPath();c.moveTo(p[0][0],p[0][1]);
+  for(let i=1;i<p.length-1;i++)c.quadraticCurveTo(p[i][0],p[i][1],(p[i][0]+p[i+1][0])/2,(p[i][1]+p[i+1][1])/2);
+  c.lineTo(p[p.length-1][0],p[p.length-1][1]);c.stroke()}
+ else if(it.t=='line'){
+  drawGeoLine(c,it);
+ } else{const[a,b]=[it.a,it.b];c.beginPath();
+  if(it.t=='rect')c.strokeRect(a[0],a[1],b[0]-a[0],b[1]-a[1]);
+  else if(it.t=='circ'){c.arc(a[0],a[1],Math.hypot(b[0]-a[0],b[1]-a[1]),0,7);c.stroke()}
+  else{c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);
+   if(it.t=='arrow'){const g=Math.atan2(b[1]-a[1],b[0]-a[0]),L=14+it.w*2;
+    [-.45,.45].forEach(d=>{c.moveTo(b[0],b[1]);c.lineTo(b[0]-L*Math.cos(g+d),b[1]-L*Math.sin(g+d))})}
+   c.stroke()}}
+ c.restore()}
+
+function getPendingBox(){
+ if(!pendingMove) return null;
+ const p=P();
+ if(pendingMove.kind==='pdfBg' && p.pdfBg){
+  const b=p.pdfBg;
+  return {x:b.x,y:b.y,w:b.w,h:b.h,cx:b.x+b.w/2,cy:b.y+b.h/2,rot:b.rot||0};
+ }
+ if(pendingMove.kind==='special'){
+  const boxes=pendingMove.keys.map(k=>getSpecialBox(k)).filter(Boolean);
+  if(!boxes.length) return null;
+  let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+  boxes.forEach(b=>{if(b.x<minX)minX=b.x;if(b.y<minY)minY=b.y;if(b.x+b.w>maxX)maxX=b.x+b.w;if(b.y+b.h>maxY)maxY=b.y+b.h});
+  const rot = pendingMove.keys.length===1 ? (pendingMove.keys[0]==='ax' ? (p.axRot||0) : (p.paRot||0)) : 0;
+  return {x:minX,y:minY,w:maxX-minX,h:maxY-minY,cx:(minX+maxX)/2,cy:(minY+maxY)/2,rot};
+ }
+ if(pendingMove.kind==='items'){
+  const items=pendingMove.indices.map(idx=>p.items[idx]).filter(Boolean);
+  if(!items.length) return null;
+  const boxes=items.map(getItemBox);
+  let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+  boxes.forEach(b=>{if(b.x<minX)minX=b.x;if(b.y<minY)minY=b.y;if(b.x+b.w>maxX)maxX=b.x+b.w;if(b.y+b.h>maxY)maxY=b.y+b.h});
+  const rot = items.length===1 ? (items[0].rot||0) : 0;
+  return {x:minX,y:minY,w:maxX-minX,h:maxY-minY,cx:(minX+maxX)/2,cy:(minY+maxY)/2,rot};
+ }
+ return null;
+}
+
+function getBoxControls(box){
+ const x1=box.x-6, y1=box.y-6, x2=box.x+box.w+6, y2=box.y+box.h+6;
+ const cx=box.cx ?? (box.x+box.w/2), cy=box.cy ?? (box.y+box.h/2);
+ const rot=box.rot||0;
+ const cos=Math.cos(rot), sin=Math.sin(rot);
+ const toWorld=(lx,ly)=>({x:cx+(lx-cx)*cos-(ly-cy)*sin, y:cy+(lx-cx)*sin+(ly-cy)*cos});
+ const topMid=toWorld((x1+x2)/2, y1);
+ const dist=26;
+ const rotHandle={x:topMid.x - dist*sin, y:topMid.y - dist*cos};
+ const corners=[
+  {id:'nw', ...toWorld(x1,y1)},
+  {id:'ne', ...toWorld(x2,y1)},
+  {id:'sw', ...toWorld(x1,y2)},
+  {id:'se', ...toWorld(x2,y2)}
+ ];
+ return {corners, rotHandle, topMid};
+}
+
+function hitCornerHandle(q, box){
+ if(!box) return null;
+ const {corners, rotHandle}=getBoxControls(box);
+ if(Math.hypot(q[0]-rotHandle.x, q[1]-rotHandle.y) <= 16) return 'rot';
+ for(const h of corners){
+  if(Math.hypot(q[0]-h.x, q[1]-h.y) <= 15) return h.id;
+ }
+ return null;
+}
+
+function drawFrameHandles(c, box, strokeColor, fillTint){
+ const cx=box.cx ?? (box.x+box.w/2), cy=box.cy ?? (box.y+box.h/2);
+ const rot=box.rot||0;
+ c.save();
+ c.translate(cx,cy); if(rot) c.rotate(rot); c.translate(-cx,-cy);
+ c.strokeStyle=strokeColor; c.lineWidth=2.4; c.setLineDash([7,5]);
+ c.strokeRect(box.x-6, box.y-6, box.w+12, box.h+12);
+ c.fillStyle=fillTint;
+ c.fillRect(box.x-6, box.y-6, box.w+12, box.h+12);
+ c.restore();
+
+ const {corners, rotHandle, topMid}=getBoxControls(box);
+ c.save();
+ c.strokeStyle=strokeColor; c.lineWidth=2;
+ c.beginPath(); c.moveTo(topMid.x, topMid.y); c.lineTo(rotHandle.x, rotHandle.y); c.stroke();
+
+ corners.forEach(h=>{
+  c.beginPath(); c.arc(h.x, h.y, 6.5, 0, 7);
+  c.fillStyle='#fff'; c.fill();
+  c.lineWidth=2.5; c.strokeStyle=strokeColor; c.stroke();
+ });
+
+ c.beginPath(); c.arc(rotHandle.x, rotHandle.y, 10, 0, 7);
+ c.fillStyle=strokeColor; c.fill();
+ c.fillStyle='#fff'; c.font='bold 13px sans-serif'; c.textAlign='center'; c.textBaseline='middle';
+ c.fillText('↻', rotHandle.x, rotHandle.y+0.5);
+ c.restore();
+}
+
+function render(c,p,ex,hideGuides=false,forSnap=false){
+ bgDraw(c,p);
+ if(p.ax)axes(c,p);
+ if(p.pa)para(c,p);
+ p.items.forEach(i=>item(c,i,forSnap));
+ if(ex)item(c,ex,forSnap);
+
+ if(!hideGuides){
+  const pBox=getPendingBox();
+  if(pBox){
+   drawFrameHandles(c, pBox, '#059669', 'rgba(5,150,105,0.06)');
+  }
+  if(lassoPts.length>1){
+   c.save();c.strokeStyle='#4338ca';c.lineWidth=2;c.setLineDash([6,6]);
+   c.beginPath();c.moveTo(lassoPts[0][0],lassoPts[0][1]);
+   lassoPts.forEach(pt=>c.lineTo(pt[0],pt[1]));
+   c.closePath();c.stroke();c.fillStyle='rgba(67,56,202,0.08)';c.fill();c.restore();
+  }
+  if(selBox && (selIdx.length || selSpecial.length)){
+   drawFrameHandles(c, selBox, '#4338ca', 'rgba(67,56,202,0.05)');
+  }
+ }
+}
+
+function draw(){
+ const c=cv.getContext('2d'),d=devicePixelRatio||1;
+ c.setTransform(d*baseScale,0,0,d*baseScale,0,0);
+ render(c,P(),cu);
+ syncGifs();
+}
+
+function applyTransform(){
+ cv.style.transform=`translate(${panX}px, ${panY}px) scale(${zoom})`;
+ $('zVal').textContent=fa(Math.round(zoom*100))+'٪';
+ syncGifs();
+}
+
+function fit(){
+ baseScale=Math.min(AW/W,AH/H);
+ const d=devicePixelRatio||1;
+ cv.style.width=W*baseScale+'px';cv.style.height=H*baseScale+'px';
+ cv.width=W*baseScale*d;cv.height=H*baseScale*d;
+ applyTransform();draw();
+}
+
+function syncFixHint(){
+ $('fixHint').style.display = pendingMove ? 'flex' : 'none';
+ if($('editNowBtn')){const it=pendingMove&&pendingMove.kind==='items'&&pendingMove.indices.length===1?P().items[pendingMove.indices[0]]:null;$('editNowBtn').style.display=editable(it)?'inline-flex':'none';sync3d()}
+}
+
+function fixPending(){
+ if(!pendingMove) return;
+ pendingMove=null;
+ pendingMode=null;
+ pendingCorner=null;
+ pendingMoved=false;
+ syncFixHint();
+ draw();
+}
+
+function beginPendingPdfBg(){
+ if(!P().pdfBg) return;
+ clearSel();
+ pendingMove={kind:'pdfBg'};
+ pendingMode=null;
+ pendingCorner=null;
+ pendingMoved=false;
+ syncFixHint();
+ draw();
+}
+
+function beginPendingSpecial(keys){
+ const p=P();
+ const valid=keys.filter(k=>(k==='ax'&&p.ax)||(k==='pa'&&p.pa));
+ if(!valid.length) return;
+ clearSel();
+ pendingMove={kind:'special', keys:valid};
+ pendingMode=null;
+ pendingCorner=null;
+ pendingMoved=false;
+ syncFixHint();
+ draw();
+}
+
+function beginPendingItems(indices){
+ const valid=indices.filter(idx=>P().items[idx]);
+ if(!valid.length) return;
+ clearSel();
+ pendingMove={kind:'items', indices:valid};
+ pendingMode=null;
+ pendingCorner=null;
+ pendingMoved=false;
+ syncFixHint();
+ draw();
+}
+
+$('fixNowBtn').onclick=fixPending;
+
+function clearSel(){selIdx=[];selSpecial=[];selBox=null;lassoPts=[];dragMode=null;dragSnapItems=null;$('selMenu').style.display='none';sync3d();draw()}
+
+function ui(){const p=P();
+ document.querySelectorAll('[data-bg]').forEach(b=>b.classList.toggle('on',b.dataset.bg==p.bg));
+ document.querySelectorAll('[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t==tool));
+ document.querySelectorAll('[data-c]').forEach(b=>b.classList.toggle('on',b.dataset.c==color));
+ $('ax').classList.toggle('on',p.ax && (p.axMax||5)!==10);
+ $('ax10').classList.toggle('on',p.ax && (p.axMax||5)===10);
+  $('vLand').classList.toggle('on',effMode()==='land');
+ $('vPort').classList.toggle('on',effMode()==='port');
+ $('mobBtn').classList.toggle('on',mobile);
+ $('pg').textContent=fa(cur+1)+'/'+fa(pages.length);
+ $('pv').disabled=!cur;$('nx').disabled=cur==pages.length-1;
+ $('un').disabled=!p.undo.length;$('re').disabled=!p.redo.length;
+ cv.style.cursor = pendingMove ? 'grab' : (tool=='ptr' ? 'none' : (tool=='sel' ? 'default' : 'crosshair'));
+ $('laser').style.display = (tool=='ptr' && !pendingMove) ? 'block' : 'none';
+ if(tool!='sel') clearSel();
+ syncFixHint();
+ draw();
+}
+
+const clonePageState=p=>JSON.stringify({
+ items:p.items, pdfBg:p.pdfBg||null, ax:p.ax, axMax:p.axMax||5, pa:p.pa,
+ axDx:p.axDx||0, axDy:p.axDy||0, axScale:p.axScale||1, axRot:p.axRot||0,
+ paDx:p.paDx||0, paDy:p.paDy||0, paScale:p.paScale||1, paRot:p.paRot||0,
+ grpAxPa:!!p.grpAxPa
+});
+const applyPageState=(p,raw)=>{
+ const st=JSON.parse(raw);
+ p.items=st.items||[];
+ p.pdfBg=st.pdfBg||null;
+ p.ax=!!st.ax; p.axMax=st.axMax||5; p.pa=!!st.pa;
+ p.axDx=st.axDx||0; p.axDy=st.axDy||0; p.axScale=st.axScale||1; p.axRot=st.axRot||0;
+ p.paDx=st.paDx||0; p.paDy=st.paDy||0; p.paScale=st.paScale||1; p.paRot=st.paRot||0;
+ p.grpAxPa=st.grpAxPa!==undefined ? !!st.grpAxPa : true;
+};
+
+const snap=()=>{const p=P();p.undo.push(clonePageState(p));p.redo=[];if(p.undo.length>80)p.undo.shift()};
+function undo(){const p=P();if(!p.undo.length)return;pendingMove=null;clearSel();p.redo.push(clonePageState(p));applyPageState(p,p.undo.pop());ui()}
+function redo(){const p=P();if(!p.redo.length)return;pendingMove=null;clearSel();p.undo.push(clonePageState(p));applyPageState(p,p.redo.pop());ui()}
+
+function getItemBox(it){
+ if(isBox(it)) return {x:it.x, y:it.y, w:it.w, h:it.h, cx:it.x+it.w/2, cy:it.y+it.h/2, rot:it.rot||0};
+ if(it.t=='text'){
+  const L=it.s.split('\n'), w=Math.max(...L.map(l=>l.length))*it.z*0.6 + 10, h=L.length*it.z*1.5;
+  return {x:it.x-w, y:it.y, w:w, h:h, cx:it.x-w/2, cy:it.y+h/2, rot:it.rot||0};
+ }
+ if(it.t=='circ'){
+  const r=Math.hypot(it.b[0]-it.a[0],it.b[1]-it.a[1]);
+  return {x:it.a[0]-r, y:it.a[1]-r, w:r*2, h:r*2, cx:it.a[0], cy:it.a[1], rot:0};
+ }
+ const pts = it.p || [it.a, it.b];
+ let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+ pts.forEach(pt=>{if(pt[0]<minX)minX=pt[0];if(pt[1]<minY)minY=pt[1];if(pt[0]>maxX)maxX=pt[0];if(pt[1]>maxY)maxY=pt[1]});
+ if(it.t=='line' && (it.geoStyle==='wave' || it.geoStyle==='chevron')){
+  minY -= 20; maxY += 20;
+ }
+ const w=Math.max(12,maxX-minX), h=Math.max(12,maxY-minY);
+ return {x:minX, y:minY, w, h, cx:(minX+maxX)/2, cy:(minY+maxY)/2, rot:it.rot||0};
+}
+
+function getSpecialBox(key){
+ const p=P();
+ if(key==='ax' && p.ax) return getAxesBox(p);
+ if(key==='pa' && p.pa) return getParaBox(p);
+ return null;
+}
+
+function hitSpecial(key, q){
+ const b=getSpecialBox(key);
+ if(!b) return false;
+ const pad=14;
+ return q[0]>=b.x-pad && q[0]<=b.x+b.w+pad && q[1]>=b.y-pad && q[1]<=b.y+b.h+pad;
+}
+
+function ptInPoly(pt, poly){
+ let inside=false;
+ for(let i=0,j=poly.length-1;i<poly.length;j=i++){
+  const xi=poly[i][0],yi=poly[i][1],xj=poly[j][0],yj=poly[j][1];
+  const intersect=((yi>pt[1])!=(yj>pt[1]))&&(pt[0]<(xj-xi)*(pt[1]-yi)/(yj-yi+1e-9)+xi);
+  if(intersect) inside=!inside;
+ }
+ return inside;
+}
+
+function updateSelBox(){
+ if(!selIdx.length && !selSpecial.length){clearSel();return}
+ let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+ selIdx.forEach(idx=>{
+  const it=P().items[idx];
+  if(!it) return;
+  const b=getItemBox(it);
+  if(b.x<minX)minX=b.x; if(b.y<minY)minY=b.y;
+  if(b.x+b.w>maxX)maxX=b.x+b.w; if(b.y+b.h>maxY)maxY=b.y+b.h;
+ });
+ selSpecial.forEach(key=>{
+  const b=getSpecialBox(key);
+  if(!b) return;
+  if(b.x<minX)minX=b.x; if(b.y<minY)minY=b.y;
+  if(b.x+b.w>maxX)maxX=b.x+b.w; if(b.y+b.h>maxY)maxY=b.y+b.h;
+ });
+ if(!isFinite(minX)){clearSel();return}
+ const p=P();
+ const rot = (selSpecial.length && !selIdx.length)
+  ? (selSpecial.length===1 ? (selSpecial[0]==='ax'?(p.axRot||0):(p.paRot||0)) : 0)
+  : (selIdx.length===1 && !selSpecial.length ? (p.items[selIdx[0]]?.rot||0) : 0);
+ selBox={x:minX,y:minY,w:maxX-minX,h:maxY-minY,cx:(minX+maxX)/2,cy:(minY+maxY)/2,rot};
+
+ const hasAx=selSpecial.includes('ax');
+ const hasPa=selSpecial.includes('pa');
+ const hasAnySpecial=hasAx || hasPa;
+ const bothAvailable=P().ax && P().pa;
+ const grpBtn=$('mGrp');
+ const mCopy=$('mCopy');
+ const mCut=$('mCut');
+
+ if(hasAnySpecial && !selIdx.length){
+  $('selTitle').textContent = (hasAx && hasPa && P().grpAxPa) ? 'گروه محور و سهمی:' : (hasAx ? 'محور مختصات:' : 'سهمی y = x²:');
+  mCopy.style.display='none';
+  mCut.style.display='none';
+  if(bothAvailable){
+   grpBtn.style.display='inline-flex';
+   grpBtn.classList.toggle('activeGrp', !!P().grpAxPa);
+   grpBtn.textContent = P().grpAxPa ? '🔗 متصل (گروه)' : '🔓 جداگانه';
+  } else {
+   grpBtn.style.display='none';
+  }
+ } else {
+  $('selTitle').textContent='انتخاب‌شده:';
+  grpBtn.style.display='none';
+  mCopy.style.display='inline-flex';
+  mCut.style.display='inline-flex';
+ }
+
+ $('mEdit').style.display=(selIdx.length===1&&!selSpecial.length&&editable(P().items[selIdx[0]]))?'inline-flex':'none';
+ sync3d();
+ const r=cvRect();
+ const menu=$('selMenu');
+ menu.style.display='flex';
+ const sx = r.left + (selBox.x + selBox.w/2)*(r.width/W);
+ const sy = r.top + selBox.y*(r.height/H) - 52;
+ menu.style.left=Math.max(10,Math.min(AW-320, sx-140))+'px';
+ menu.style.top=Math.max(60, sy)+'px';
+}
+
+function moveSpecial(key, dx, dy){
+ const p=P();
+ if(key==='ax'){
+  p.axDx=(p.axDx||0)+dx;
+  p.axDy=(p.axDy||0)+dy;
+  if(p.grpAxPa && p.pa){
+   p.paDx=(p.paDx||0)+dx;
+   p.paDy=(p.paDy||0)+dy;
+  }
+ } else if(key==='pa'){
+  p.paDx=(p.paDx||0)+dx;
+  p.paDy=(p.paDy||0)+dy;
+  if(p.grpAxPa && p.ax){
+   p.axDx=(p.axDx||0)+dx;
+   p.axDy=(p.axDy||0)+dy;
+  }
+ }
+}
+
+function rotatePointAround(pt, cx, cy, dAng){
+ const cos=Math.cos(dAng), sin=Math.sin(dAng);
+ const dx=pt[0]-cx, dy=pt[1]-cy;
+ return [cx + dx*cos - dy*sin, cy + dx*sin + dy*cos];
+}
+
+function rotateItemAround(it, dAng, cx, cy){
+ it.rot=(it.rot||0)+dAng;
+ if(isBox(it)){
+  const icx=it.x+it.w/2, icy=it.y+it.h/2;
+  const np=rotatePointAround([icx,icy], cx, cy, dAng);
+  it.x=np[0]-it.w/2; it.y=np[1]-it.h/2;
+ } else if(it.t=='text'){
+  const box=getItemBox(it);
+  const np=rotatePointAround([box.cx,box.cy], cx, cy, dAng);
+  it.x=np[0]+box.w/2; it.y=np[1]-box.h/2;
+ } else if(it.p){
+  it.p=it.p.map(pt=>rotatePointAround(pt, cx, cy, dAng));
+ } else if(it.a && it.b){
+  it.a=rotatePointAround(it.a, cx, cy, dAng);
+  it.b=rotatePointAround(it.b, cx, cy, dAng);
+ }
+}
+
+function applyRotateOnTargets(kind, keys, indices, q, cx, cy, startAng, initSnap){
+ const curAng=Math.atan2(q[1]-cy, q[0]-cx);
+ const dAng=curAng - startAng;
+ const p=P();
+ if(kind==='pdfBg' && p.pdfBg && initSnap.pdfBg){
+  p.pdfBg=JSON.parse(initSnap.pdfBg);
+  p.pdfBg.rot=(p.pdfBg.rot||0)+dAng;
+  const np=rotatePointAround([p.pdfBg.x+p.pdfBg.w/2, p.pdfBg.y+p.pdfBg.h/2], cx, cy, dAng);
+  p.pdfBg.x=np[0]-p.pdfBg.w/2; p.pdfBg.y=np[1]-p.pdfBg.h/2;
+ } else if(kind==='special'){
+  keys.forEach(k=>{
+   if(k==='ax'){
+    p.axRot=(initSnap.axRot||0)+dAng;
+    const np=rotatePointAround([CX+(initSnap.axDx||0), CY+(initSnap.axDy||0)], cx, cy, dAng);
+    p.axDx=np[0]-CX; p.axDy=np[1]-CY;
+   }
+   if(k==='pa'){
+    p.paRot=(initSnap.paRot||0)+dAng;
+    const np=rotatePointAround([CX+(initSnap.paDx||0), CY+(initSnap.paDy||0)], cx, cy, dAng);
+    p.paDx=np[0]-CX; p.paDy=np[1]-CY;
+   }
+  });
+ } else if(kind==='items' && initSnap.items){
+  p.items=JSON.parse(initSnap.items);
+  indices.forEach(idx=>{
+   const it=p.items[idx];
+   if(it) rotateItemAround(it, dAng, cx, cy);
+  });
+ }
+}
+
+function scaleItemAroundAnchor(it, factor, ax, ay){
+ if(isBox(it)){
+  it.x = ax + (it.x - ax)*factor;
+  it.y = ay + (it.y - ay)*factor;
+  it.w = Math.max(24, it.w*factor);
+  it.h = Math.max(24, it.h*factor);
+ } else if(it.t=='text'){
+  it.x = ax + (it.x - ax)*factor;
+  it.y = ay + (it.y - ay)*factor;
+  it.z = Math.max(12, Math.min(140, it.z*factor));
+ } else if(it.p){
+  it.p = it.p.map(pt=>[ax + (pt[0]-ax)*factor, ay + (pt[1]-ay)*factor]);
+  if(it.w) it.w = Math.max(1, it.w*factor);
+ } else if(it.a && it.b){
+  it.a = [ax + (it.a[0]-ax)*factor, ay + (it.a[1]-ay)*factor];
+  it.b = [ax + (it.b[0]-ax)*factor, ay + (it.b[1]-ay)*factor];
+  if(it.w) it.w = Math.max(1, it.w*factor);
+ }
+}
+
+function applyResizeOnTargets(kind, keys, indices, q, initBox, initSnap){
+ const cx=initBox.cx ?? (initBox.x+initBox.w/2);
+ const cy=initBox.cy ?? (initBox.y+initBox.h/2);
+ const r0=Math.max(20, Math.hypot(pendingStart[0]-cx, pendingStart[1]-cy));
+ const r1=Math.max(20, Math.hypot(q[0]-cx, q[1]-cy));
+ const factor=Math.max(0.35, Math.min(2.8, r1/r0));
+
+ const p=P();
+ if(kind==='pdfBg' && p.pdfBg && initSnap.pdfBg){
+  const b=JSON.parse(initSnap.pdfBg);
+  b.x = cx + (b.x - cx)*factor;
+  b.y = cy + (b.y - cy)*factor;
+  b.w = Math.max(40, b.w*factor);
+  b.h = Math.max(40, b.h*factor);
+  p.pdfBg=b;
+ } else if(kind==='special'){
+  keys.forEach(k=>{
+   if(k==='ax'){
+    p.axScale=Math.max(0.4, Math.min(2.4, (initSnap.axScale||1)*factor));
+    const ax0=CX+(initSnap.axDx||0), ay0=CY+(initSnap.axDy||0);
+    p.axDx=(ax0 - cx)*factor + (cx - CX);
+    p.axDy=(ay0 - cy)*factor + (cy - CY);
+   }
+   if(k==='pa'){
+    p.paScale=Math.max(0.4, Math.min(2.4, (initSnap.paScale||1)*factor));
+    const px0=CX+(initSnap.paDx||0), py0=CY+(initSnap.paDy||0);
+    p.paDx=(px0 - cx)*factor + (cx - CX);
+    p.paDy=(py0 - cy)*factor + (cy - CY);
+   }
+  });
+ } else if(kind==='items' && initSnap.items){
+  p.items = JSON.parse(initSnap.items);
+  indices.forEach(idx=>{
+   const it=p.items[idx];
+   if(it) scaleItemAroundAnchor(it, factor, cx, cy);
+  });
+ }
+ return factor;
+}
+
+function applyPendingResize(q){
+ if(!pendingMove || !pendingInitBox) return;
+ const factor=applyResizeOnTargets(pendingMove.kind, pendingMove.keys||[], pendingMove.indices||[], q, pendingInitBox, pendingMove);
+ if(Math.abs(factor-1)>0.01) pendingMoved=true;
+}
+
+function applyPendingRotate(q){
+ if(!pendingMove || !pendingInitBox) return;
+ const cx=pendingInitBox.cx, cy=pendingInitBox.cy;
+ if(Math.abs(Math.atan2(q[1]-cy, q[0]-cx) - pendingMove.startAng) > 0.01) pendingMoved=true;
+ applyRotateOnTargets(pendingMove.kind, pendingMove.keys||[], pendingMove.indices||[], q, cx, cy, pendingMove.startAng, pendingMove);
+}
+
+function applyPendingDelta(dx, dy){
+ if(!pendingMove) return;
+ if(pendingMove.kind==='pdfBg' && P().pdfBg){
+  P().pdfBg.x += dx;
+  P().pdfBg.y += dy;
+ } else if(pendingMove.kind==='special'){
+  moveSpecial(pendingMove.keys[0], dx, dy);
+ } else if(pendingMove.kind==='items'){
+  pendingMove.indices.forEach(idx=>{
+   const it=P().items[idx];
+   if(it) moveItem(it, dx, dy);
+  });
+ }
+}
+
+function moveItem(it,dx,dy){
+ if(isBox(it)||it.t=='text'){it.x+=dx;it.y+=dy}
+ else if(it.p){it.p=it.p.map(pt=>[pt[0]+dx,pt[1]+dy])}
+ else{it.a=[it.a[0]+dx,it.a[1]+dy];it.b=[it.b[0]+dx,it.b[1]+dy]}
+}
+
+const sd=(p,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],l=dx*dx+dy*dy||1;let t=((p[0]-a[0])*dx+(p[1]-a[1])*dy)/l;t=Math.max(0,Math.min(1,t));return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy)};
+function hit(it,q){const r=16+(it.w||0)/2;
+ if(isBox(it)){let a=q;if(it.rot){a=rotatePointAround(q,it.x+it.w/2,it.y+it.h/2,-it.rot)}return a[0]>=it.x&&a[0]<=it.x+it.w&&a[1]>=it.y&&a[1]<=it.y+it.h}
+ if(it.t=='text'){const L=it.s.split('\n'),w=Math.max(...L.map(l=>l.length))*it.z*.55,h=L.length*it.z*1.5;
+  return q[0]<it.x+8&&q[0]>it.x-w-8&&q[1]>it.y-8&&q[1]<it.y+h+8}
+ if(it.t=='circ')return Math.abs(Math.hypot(q[0]-it.a[0],q[1]-it.a[1])-Math.hypot(q[0]-it.b[0],q[1]-it.b[1]))<r;
+ let L=it.p||[it.a,it.b];
+ if(it.t=='line' && it.geoStyle==='chevron'){
+  const [a,b]=[it.a,it.b], ang=Math.atan2(b[1]-a[1],b[0]-a[0]), h=Math.max(14,Math.min(34,Math.hypot(b[0]-a[0],b[1]-a[1])*0.18));
+  L=[a,[(a[0]+b[0])/2-h*Math.sin(ang),(a[1]+b[1])/2+h*Math.cos(ang)],b];
+ }
+ if(it.t=='rect'){const[a,b]=[it.a,it.b];L=[a,[b[0],a[1]],b,[a[0],b[1]],a]}
+ if(L.length==1)return Math.hypot(q[0]-L[0][0],q[1]-L[0][1])<r;
+ for(let i=1;i<L.length;i++)if(sd(q,L[i-1],L[i])<r)return true;return false}
+
+function erase(q){const p=P(),n=p.items.filter(i=>!hit(i,q));
+ if(n.length!=p.items.length){if(!erased){snap();erased=true}p.items=n;draw()}}
+
+function cvRect(){const w=cv.offsetWidth,h=cv.offsetHeight,cx=cv.offsetLeft+w/2+panX,cy=cv.offsetTop+h/2+panY;return{left:cx-w*zoom/2,top:cy-h*zoom/2,width:w*zoom,height:h*zoom}}
+const pos=e=>{const a=toApp(e.clientX,e.clientY),r=cvRect();return[(a[0]-r.left)*W/r.width,(a[1]-r.top)*H/r.height]};
+
+addEventListener('pointermove',e=>{
+ if(tool=='ptr' && !pendingMove){
+  const l=$('laser'),a=toApp(e.clientX,e.clientY);
+  l.style.left=a[0]+'px';
+  l.style.top=a[1]+'px';
+ }
+});
+
+cv.addEventListener('pointerdown',e=>{
+ if(e.button==1){isPanning=true;{const a=toApp(e.clientX,e.clientY);panStart=[a[0]-panX,a[1]-panY]}cv.setPointerCapture(e.pointerId);return}
+ const q=pos(e);
+ if(d3on){const t3=cur3d();if(t3&&hit(t3,q)){cv.setPointerCapture(e.pointerId);d3={x:q[0],y:q[1]};snap();return}}
+
+ if(pendingMove){
+  cv.setPointerCapture(e.pointerId);
+  const pBox=getPendingBox();
+  const handle=hitCornerHandle(q, pBox);
+  pendingMoved=false;
+  pendingStart=q;
+  const p=P();
+  if(handle==='rot' && pBox){
+   pendingMode='rotate';
+   pendingInitBox={...pBox};
+   pendingMove.startAng=Math.atan2(q[1]-pBox.cy, q[0]-pBox.cx);
+   pendingMove.axRot=p.axRot||0; pendingMove.paRot=p.paRot||0;
+   pendingMove.axDx=p.axDx||0; pendingMove.axDy=p.axDy||0;
+   pendingMove.paDx=p.paDx||0; pendingMove.paDy=p.paDy||0;
+   pendingMove.pdfBg=p.pdfBg?JSON.stringify(p.pdfBg):null;
+   pendingMove.items=JSON.stringify(p.items);
+  } else if(handle && pBox){
+   pendingMode='resize';
+   pendingCorner=handle;
+   pendingInitBox={...pBox};
+   pendingMove.axScale=p.axScale||1; pendingMove.paScale=p.paScale||1;
+   pendingMove.axDx=p.axDx||0; pendingMove.axDy=p.axDy||0;
+   pendingMove.paDx=p.paDx||0; pendingMove.paDy=p.paDy||0;
+   pendingMove.pdfBg=p.pdfBg?JSON.stringify(p.pdfBg):null;
+   pendingMove.items=JSON.stringify(p.items);
+  } else {
+   pendingMode='move';
+  }
+  return;
+ }
+
+ if(tool=='ptr') return;
+
+ const w=+$('wd').value;
+
+ if(tool=='sel'){
+  cv.setPointerCapture(e.pointerId);
+  const handle = selBox ? hitCornerHandle(q, selBox) : null;
+  const p=P();
+  if(handle==='rot' && selBox){
+   snap(); dragSel=true; dragMode='rotate'; pendingStart=q;
+   dragInitAx={cx:selBox.cx, cy:selBox.cy, startAng:Math.atan2(q[1]-selBox.cy, q[0]-selBox.cx), axRot:p.axRot||0, paRot:p.paRot||0, axDx:p.axDx||0, axDy:p.axDy||0, paDx:p.paDx||0, paDy:p.paDy||0};
+   dragSnapItems=JSON.stringify(p.items);
+   return;
+  }
+  if(handle && selBox){
+   snap(); dragSel=true; dragMode='resize'; pendingStart=q;
+   dragInitAx={...selBox, axScale:p.axScale||1, paScale:p.paScale||1, axDx:p.axDx||0, axDy:p.axDy||0, paDx:p.paDx||0, paDy:p.paDy||0};
+   dragSnapItems=JSON.stringify(p.items);
+   return;
+  }
+  if(selBox && q[0]>=selBox.x-8 && q[0]<=selBox.x+selBox.w+8 && q[1]>=selBox.y-8 && q[1]<=selBox.y+selBox.h+8){
+   snap(); dragSel=true; dragMode='move'; dragStart=q;
+   return;
+  }
+
+  clearSel();
+  const hitItems=[];
+  P().items.forEach((it,idx)=>{if(hit(it,q)) hitItems.push(idx)});
+  const hitSp=[];
+  if(hitSpecial('ax',q)) hitSp.push('ax');
+  if(hitSpecial('pa',q)) hitSp.push('pa');
+
+  if(hitItems.length){
+   selIdx=hitItems;
+   updateSelBox();
+   snap(); dragSel=true; dragMode='move'; dragStart=q;
+  } else if(hitSp.length){
+   selSpecial=hitSp;
+   if(P().grpAxPa && P().ax && P().pa){
+    selSpecial=['ax','pa'];
+   }
+   updateSelBox();
+   snap(); dragSel=true; dragMode='move'; dragStart=q;
+  } else {
+   lassoPts=[q];
+  }
+  draw();return;
+ }
+
+ if(tool=='text'){
+  const s=prompt('متن را بنویسید (برای خط جدید از \\n استفاده کنید):');
+  if(s){snap();P().items.push({t:'text',c:color,x:q[0],y:q[1],z:Math.min(70,16+w*1.5),s:s.replace(/\\n/g,'\n')});draw();ui()}
+  return;
+ }
+
+ cv.setPointerCapture(e.pointerId);
+ if(tool=='er'){erased=false;cu={er:1};erase(q);return}
+ cu=(tool=='pen'||tool=='hl')?{t:tool,c:color,w,p:[q]}:{t:tool,c:color,w,a:q,b:q};
+});
+
+cv.addEventListener('pointermove',e=>{
+ if(isPanning){const a=toApp(e.clientX,e.clientY);panX=a[0]-panStart[0];panY=a[1]-panStart[1];applyTransform();return}
+ const q=pos(e);
+ if(d3){const t3=cur3d();if(t3){t3.ry+=(q[0]-d3.x)*.012;t3.rx+=(q[1]-d3.y)*.012;d3={x:q[0],y:q[1]};draw()}return}
+
+ if(pendingMove){
+  if(!pendingMode){
+   const pBox=getPendingBox();
+   const handle=hitCornerHandle(q, pBox);
+   cv.style.cursor = handle==='rot' ? 'grab' : (handle ? 'nwse-resize' : 'grab');
+   return;
+  }
+  if(pendingMode==='resize'){
+   applyPendingResize(q);
+   draw();
+   return;
+  }
+  if(pendingMode==='rotate'){
+   applyPendingRotate(q);
+   draw();
+   return;
+  }
+  if(pendingMode==='move'){
+   const dx=q[0]-pendingStart[0], dy=q[1]-pendingStart[1];
+   if(Math.hypot(dx,dy)>2) pendingMoved=true;
+   applyPendingDelta(dx, dy);
+   pendingStart=q;
+   draw();
+   return;
+  }
+ }
+
+ if(tool=='sel'){
+  if(!dragSel && selBox){
+   const handle=hitCornerHandle(q, selBox);
+   cv.style.cursor = handle==='rot' ? 'grab' : (handle ? 'nwse-resize' : 'default');
+  }
+  if(dragSel){
+   if(dragMode==='rotate'){
+    applyRotateOnTargets(selSpecial.length&&!selIdx.length?'special':'items', selSpecial, selIdx, q, dragInitAx.cx, dragInitAx.cy, dragInitAx.startAng, {...dragInitAx, items:dragSnapItems});
+    updateSelBox(); draw(); return;
+   }
+   if(dragMode==='resize'){
+    applyResizeOnTargets(selSpecial.length&&!selIdx.length?'special':'items', selSpecial, selIdx, q, dragInitAx, {...dragInitAx, items:dragSnapItems});
+    updateSelBox(); draw(); return;
+   }
+   const dx=q[0]-dragStart[0], dy=q[1]-dragStart[1];
+   selIdx.forEach(idx=>moveItem(P().items[idx],dx,dy));
+   if(selSpecial.length){
+    moveSpecial(selSpecial[0], dx, dy);
+   }
+   dragStart=q; updateSelBox(); draw();
+  } else if(lassoPts.length){
+   lassoPts.push(q); draw();
+  }
+  return;
+ }
+
+ if(!cu)return;
+ if(cu.er)return erase(q);
+ if(cu.p)cu.p.push(q);else cu.b=q;
+ draw();
+});
+
+function end(){
+ if(d3){d3=null;return}
+ if(isPanning){isPanning=false;return}
+ if(pendingMove){
+  if(pendingMode==='move' && !pendingMoved){
+   // یک بار کلیک/ضربه بدون کشیدن -> فیکس شدن در محل فعلی
+   fixPending();
+  }
+  pendingMode=null;
+  pendingCorner=null;
+  return;
+ }
+ if(tool=='sel'){
+  if(dragSel){dragSel=false;dragMode=null;dragSnapItems=null;return}
+  if(lassoPts.length>3){
+   selIdx=[];
+   selSpecial=[];
+   P().items.forEach((it,idx)=>{
+    const b=getItemBox(it);
+    const center=[b.x+b.w/2, b.y+b.h/2];
+    const pts = it.p || [center];
+    if(ptInPoly(center,lassoPts) || pts.some(pt=>ptInPoly(pt,lassoPts))) selIdx.push(idx);
+   });
+   ['ax','pa'].forEach(key=>{
+    const b=getSpecialBox(key);
+    if(!b) return;
+    const center=[b.x+b.w/2, b.y+b.h/2];
+    const corners=[[b.x,b.y],[b.x+b.w,b.y],[b.x+b.w,b.y+b.h],[b.x,b.y+b.h]];
+    if(ptInPoly(center,lassoPts) || corners.some(pt=>ptInPoly(pt,lassoPts))) selSpecial.push(key);
+   });
+   if(selSpecial.length && P().grpAxPa && P().ax && P().pa){
+    selSpecial=['ax','pa'];
+   }
+   lassoPts=[];
+   if(selIdx.length || selSpecial.length) updateSelBox();
+   draw();
+  } else {lassoPts=[];draw()}
+  return;
+ }
+ if(!cu)return;
+ if(!cu.er){snap();P().items.push(cu)}
+ cu=null;ui();
+}
+cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
+
+// درج خطوط هندسی آماده (شبیه Word) با امکان انتقال، تغییر سایز و چرخش
+$('geoMenu').onchange = e => {
+ const geoStyle = e.target.value;
+ e.target.value = '';
+ if(!geoStyle) return;
+ fixPending();
+ snap();
+ const w = Math.max(2, +$('wd').value);
+ const halfLen = Math.min(130, W*0.18);
+ const idx = P().items.length;
+ P().items.push({
+  t: 'line',
+  geoStyle,
+  c: color,
+  w,
+  rot: 0,
+  a: [CX - halfLen, CY],
+  b: [CX + halfLen, CY]
+ });
+ ui();
+ beginPendingItems([idx]);
+};
+
+// عکس گرفتن از صفحه فعلی و ذخیره به صورت PNG یا JPG
+let lastSnapshotDataUrl = '';
+$('snapBtn').onclick = () => {
+ fixPending();
+ const off = document.createElement('canvas');
+ off.width = W * 1.5;
+ off.height = H * 1.5;
+ const c = off.getContext('2d');
+ c.scale(1.5, 1.5);
+ render(c, P(), cu, true, true);
+ lastSnapshotDataUrl = off.toDataURL('image/png');
+ $('snapModal').style.display = 'flex';
+};
+
+function closeSnapModal(){ $('snapModal').style.display = 'none'; }
+$('closeSnapX').onclick = closeSnapModal;
+
+function downloadSnapshot(ext){
+ if(!lastSnapshotDataUrl) return;
+ const im = new Image();
+ im.onload = () => {
+  const link = document.createElement('a');
+  const pgNum = cur + 1;
+  if(ext === 'jpg'){
+   const c = document.createElement('canvas');
+   c.width = im.width;
+   c.height = im.height;
+   const ctx = c.getContext('2d');
+   ctx.fillStyle = '#ffffff';
+   ctx.fillRect(0, 0, c.width, c.height);
+   ctx.drawImage(im, 0, 0);
+   link.href = c.toDataURL('image/jpeg', 0.94);
+   link.download = `board-page-${pgNum}.jpg`;
+  } else {
+   link.href = lastSnapshotDataUrl;
+   link.download = `board-page-${pgNum}.png`;
+  }
+  link.click();
+  closeSnapModal();
+ };
+ im.src = lastSnapshotDataUrl;
+}
+
+$('savePng').onclick = () => downloadSnapshot('png');
+$('saveJpg').onclick = () => downloadSnapshot('jpg');
+
+$('mGrp').onclick = () => {
+ const p=P();
+ p.grpAxPa = !p.grpAxPa;
+ if(p.grpAxPa && p.ax && p.pa) selSpecial=['ax','pa'];
+ updateSelBox();
+};
+
+$('mCopy').onclick=()=>{
+ if(!selIdx.length)return;
+ snap();
+ const clones = selIdx.map(idx=>{
+  const cp=JSON.parse(JSON.stringify(P().items[idx]));
+  moveItem(cp,28,28);
+  return cp;
+ });
+ const startIdx=P().items.length;
+ P().items.push(...clones);
+ selIdx=clones.map((_,i)=>startIdx+i);
+ updateSelBox();ui();
+};
+$('mCut').onclick=()=>{
+ if(!selIdx.length)return;
+ snap();
+ clipboard = selIdx.map(idx=>JSON.parse(JSON.stringify(P().items[idx])));
+ P().items = P().items.filter((_,idx)=>!selIdx.includes(idx));
+ clearSel();ui();
+};
+$('mDel').onclick=()=>{
+ if(!selIdx.length && !selSpecial.length)return;
+ snap();
+ const p=P();
+ if(selSpecial.includes('ax')){p.ax=false;p.axDx=0;p.axDy=0;p.axScale=1;p.axRot=0}
+ if(selSpecial.includes('pa')){p.pa=false;p.paDx=0;p.paDy=0;p.paScale=1;p.paRot=0}
+ if(selIdx.length) p.items = p.items.filter((_,idx)=>!selIdx.includes(idx));
+ clearSel();ui();
+};
+$('mClose').onclick=clearSel;
+
+// درج عکس ثابت
+$('insImg').onclick=()=>{fixPending();$('fImg').click()};
+$('fImg').onchange=e=>{
+ const f=e.target.files[0]; if(!f)return;
+ const r=new FileReader();
+ r.onload=ev=>{
+  const im=new Image();
+  im.onload=()=>{
+   const maxW=W*0.65, maxH=H*0.65;
+   const ratio=Math.min(1, maxW/im.width, maxH/im.height);
+   const iw=im.width*ratio, ih=im.height*ratio;
+   snap();
+   const idx=P().items.length;
+   P().items.push({t:'img', src:ev.target.result, x:(W-iw)/2, y:(H-ih)/2, w:iw, h:ih, rot:0});
+   ui();
+   beginPendingItems([idx]);
+  };
+  im.src=ev.target.result;
+ };
+ r.readAsDataURL(f);
+ e.target.value='';
+};
+
+// درج انیمیشن یا گیف (GIF)
+$('insGif').onclick=()=>{fixPending();$('fGif').click()};
+$('fGif').onchange=e=>{
+ const f=e.target.files[0]; if(!f)return;
+ const r=new FileReader();
+ r.onload=ev=>{
+  const im=new Image();
+  im.onload=()=>{
+   const maxW=W*0.55, maxH=H*0.55;
+   const ratio=Math.min(1, maxW/(im.naturalWidth||im.width||300), maxH/(im.naturalHeight||im.height||300));
+   const iw=(im.naturalWidth||im.width||300)*ratio, ih=(im.naturalHeight||im.height||200)*ratio;
+   snap();
+   const idx=P().items.length;
+   P().items.push({t:'gif', src:ev.target.result, x:(W-iw)/2, y:(H-ih)/2, w:iw, h:ih, rot:0});
+   ui();
+   beginPendingItems([idx]);
+  };
+  im.src=ev.target.result;
+ };
+ r.readAsDataURL(f);
+ e.target.value='';
+};
+
+// درج PDF با انتخاب شماره صفحه از منوی کشویی، تبدیل صفحه به تصویر و قرارگیری به‌عنوان پس‌زمینه قابل‌نوشتن
+let pendingPdfDoc=null;
+function closePdfPickModal(){
+ $('pdfPickModal').style.display='none';
+ pendingPdfDoc=null;
+}
+$('cancelPdfPick').onclick=closePdfPickModal;
+$('closePdfPickX').onclick=closePdfPickModal;
+
+$('insPdf').onclick=()=>{fixPending();$('fPdf').click()};
+$('fPdf').onchange=async e=>{
+ const f=e.target.files[0]; if(!f)return;
+ if(!window.pdfjsLib){alert('کتابخانه PDF.js بارگذاری نشد.');return}
+ $('loadTxt').textContent='در حال بررسی صفحات فایل PDF...';
+ $('loader').style.display='flex';
+ try{
+  const buf=await f.arrayBuffer();
+  const pdf=await pdfjsLib.getDocument({data:buf}).promise;
+  pendingPdfDoc=pdf;
+  $('loader').style.display='none';
+  $('pdfPickInfo').textContent=`این فایل دارای ${fa(pdf.numPages)} صفحه است. کدام صفحه را می‌خواهید درج کنید؟`;
+  const sel=$('pdfPageSelect');
+  sel.innerHTML='';
+  for(let i=1;i<=pdf.numPages;i++){
+   const opt=document.createElement('option');
+   opt.value=String(i);
+   opt.textContent=`صفحه ${fa(i)} از ${fa(pdf.numPages)}`;
+   sel.appendChild(opt);
+  }
+  $('pdfPickModal').style.display='flex';
+ }catch(err){
+  $('loader').style.display='none';
+  alert('خطا در خواندن فایل PDF: '+err.message);
+ }finally{
+  e.target.value='';
+ }
+};
+
+$('confirmPdfPick').onclick=async()=>{
+ if(!pendingPdfDoc) return;
+ const pageNum=Math.max(1, Math.min(pendingPdfDoc.numPages, +$('pdfPageSelect').value || 1));
+ const pdf=pendingPdfDoc;
+ closePdfPickModal();
+ $('loadTxt').textContent=`در حال تبدیل صفحه ${fa(pageNum)} به تصویر پس‌زمینه...`;
+ $('loader').style.display='flex';
+ try{
+  const page=await pdf.getPage(pageNum);
+  const vp=page.getViewport({scale:1.6});
+  const off=document.createElement('canvas');
+  off.width=Math.max(1, Math.floor(vp.width));
+  off.height=Math.max(1, Math.floor(vp.height));
+  const offCtx=off.getContext('2d');
+  offCtx.fillStyle='#ffffff';
+  offCtx.fillRect(0,0,off.width,off.height);
+  await page.render({canvasContext:offCtx,viewport:vp}).promise;
+  const dataUrl=off.toDataURL('image/jpeg',0.92);
+  await loadImageAsync(dataUrl);
+  const ratio=Math.min((W*0.85)/off.width, (H*0.85)/off.height);
+  const iw=off.width*ratio, ih=off.height*ratio;
+  snap();
+  P().pdfBg={src:dataUrl, x:(W-iw)/2, y:(H-ih)/2, w:iw, h:ih, rot:0};
+  ui();
+  beginPendingPdfBg();
+ }catch(err){
+  alert(`خطا در رندر صفحه ${fa(pageNum)} فایل PDF: `+(err&&err.message?err.message:err));
+ }finally{
+  $('loader').style.display='none';
+ }
+};
+
+$('zIn').onclick=()=>{zoom=Math.min(3,+(zoom+0.2).toFixed(2));applyTransform()};
+$('zOut').onclick=()=>{zoom=Math.max(0.4,+(zoom-0.2).toFixed(2));applyTransform()};
+$('zRst').onclick=()=>{zoom=1;panX=0;panY=0;applyTransform()};
+$('stage').addEventListener('wheel',e=>{
+ e.preventDefault();
+ zoom=Math.max(0.4,Math.min(3,+(zoom+(e.deltaY<0?0.1:-0.1)).toFixed(2)));
+ applyTransform();
+},{passive:false});
+
+$('ptrType').onchange=e=>{fixPending();$('laser').textContent=e.target.value;tool='ptr';ui()};
+
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{fixPending();tool=b.dataset.t;ui()});
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{color=b.dataset.c;ui()});
+document.querySelectorAll('[data-bg]').forEach(b=>b.onclick=()=>{P().bg=b.dataset.bg;ui()});
+
+function toggleAxes(targetMax){
+ const p=P();
+ snap();
+ const curMax=p.axMax||5;
+ if(p.ax && curMax===targetMax){
+  p.ax=false;p.axDx=0;p.axDy=0;p.axScale=1;p.axRot=0;
+  if(pendingMove && pendingMove.kind==='special'){
+   pendingMove.keys=pendingMove.keys.filter(k=>k!=='ax');
+   if(!pendingMove.keys.length) pendingMove=null;
+  }
+  ui();
+ } else {
+  p.ax=true;p.axMax=targetMax;p.axDx=0;p.axDy=0;p.axScale=1;p.axRot=0;
+  ui();
+  beginPendingSpecial((p.grpAxPa && p.pa) ? ['ax','pa'] : ['ax']);
+ }
+}
+$('ax').onclick=()=>toggleAxes(5);
+$('ax10').onclick=()=>toggleAxes(10);
+
+$('wd').oninput=()=>$('wv').textContent=fa($('wd').value);
+$('fs').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
+$('hd').onclick=()=>document.body.classList.add('hid');$('sh').onclick=()=>document.body.classList.remove('hid');
+$('pv').onclick=()=>{pendingMove=null;clearSel();cur--;ui()};$('nx').onclick=()=>{pendingMove=null;clearSel();cur++;ui()};
+$('ad').onclick=()=>{pendingMove=null;clearSel();pages.splice(cur+1,0,mk(false,false));cur++;ui()};
+$('un').onclick=undo;$('re').onclick=redo;
+$('cl').onclick=()=>{const p=P();if((p.items.length||p.pdfBg||p.ax||p.pa)&&confirm('همهٔ نوشته‌ها، رسم‌ها و نمودارهای این صفحه پاک شود؟')){pendingMove=null;snap();p.items=[];p.pdfBg=null;p.ax=false;p.axMax=5;p.pa=false;p.axDx=0;p.axDy=0;p.axScale=1;p.axRot=0;p.paDx=0;p.paDy=0;p.paScale=1;p.paRot=0;clearSel();ui()}};
+
+addEventListener('keydown',e=>{
+ if(e.target.tagName==='INPUT' || e.target.tagName==='TEXTAREA' || e.target.tagName==='SELECT') return;
+ if(e.key==='Enter' && pendingMove){e.preventDefault();fixPending();return}
+ if(e.ctrlKey&&e.key.toLowerCase()=='z'){e.preventDefault();undo()}
+ if(e.ctrlKey&&e.key.toLowerCase()=='y'){e.preventDefault();redo()}
+ if(e.ctrlKey&&e.key.toLowerCase()=='v'&&clipboard.length){
+  e.preventDefault();snap();
+  const pasted=clipboard.map(it=>{const cp=JSON.parse(JSON.stringify(it));moveItem(cp,25,25);return cp});
+  const start=P().items.length;
+  P().items.push(...pasted);
+  ui();
+  beginPendingItems(pasted.map((_,i)=>start+i));
+ }
+ if(e.key=='Delete'&&(selIdx.length||selSpecial.length)){$('mDel').click()}
+ if(e.key=='Escape'){closeOM();closeSnapModal();closePdfPickModal();fixPending()}
+});
+const hasBoardContent=()=>pages.some(p=>p.items.length||p.pdfBg);
+// جابه‌جایی محتوا هنگام تغییر جهت: همه‌چیز متناسب کوچک/بزرگ می‌شود و در مرکز صفحهٔ جدید قرار می‌گیرد
+function remapAll(nW,nH){
+ const oW=W,oH=H,oU=U,s=Math.min(nW/oW,nH/oH),oc=[oW/2,oH/2];
+ W=nW;H=nH;CX=W/2;CY=H/2;U=Math.max(20,(W/2-70)/5);
+ const tp=pt=>[CX+(pt[0]-oc[0])*s,CY+(pt[1]-oc[1])*s];
+ const box=o=>{const c=tp([o.x+o.w/2,o.y+o.h/2]);o.w*=s;o.h*=s;o.x=c[0]-o.w/2;o.y=c[1]-o.h/2};
+ pages.forEach(p=>{
+  p.items.forEach(it=>{
+   if(isBox(it))box(it);
+   else if(it.t==='text'){const q=tp([it.x,it.y]);it.x=q[0];it.y=q[1];it.z=Math.max(10,it.z*s)}
+   else{if(it.p)it.p=it.p.map(tp);if(it.a)it.a=tp(it.a);if(it.b)it.b=tp(it.b);if(it.w)it.w=Math.max(1,it.w*s)}
+  });
+  if(p.pdfBg)box(p.pdfBg);
+  const mx=p.axMax||5;
+  p.axScale=(p.axScale||1)*s*axBase(mx,oW,oH,oU)/axBase(mx,W,H,U);
+  p.paScale=(p.paScale||1)*s*oU/U;
+  p.axDx=(p.axDx||0)*s;p.axDy=(p.axDy||0)*s;p.paDx=(p.paDx||0)*s;p.paDy=(p.paDy||0)*s;
+  p.undo=[];p.redo=[];
+ });
+}
+function onViewChange(){
+ layoutApp();
+ if(!hasBoardContent())geo();
+ else if((AW>=AH)!==(W>=H)){fixPending();clearSel();remapAll(AW,AH)}
+ fit();ui();
+}
+function saveView(){try{localStorage.setItem('qboard.view',JSON.stringify({m:viewMode==='auto'?'':viewMode,mob:mobile}))}catch(e){}}
+function setViewMode(m){viewMode=m;saveView();onViewChange()}
+$('vLand').onclick=()=>setViewMode('land');
+$('vPort').onclick=()=>setViewMode('port');
+$('mobBtn').onclick=()=>{mobile=!mobile;document.body.classList.toggle('mobile',mobile);saveView();ui()};
+addEventListener('resize',onViewChange);
+
+$('pdf').onclick=()=>{fixPending();const J=window.jspdf;
+ if(!J){alert('کتابخانهٔ PDF بارگذاری نشد.');return}
+ const d=new J.jsPDF({orientation:W>H?'l':'p',unit:'px',format:[W,H],compress:true});
+ pages.forEach((p,i)=>{const o=document.createElement('canvas');o.width=W*1.5;o.height=H*1.5;
+  const c=o.getContext('2d');c.scale(1.5,1.5);render(c,p,null,true,true);
+  if(i)d.addPage([W,H],W>H?'l':'p');d.addImage(o.toDataURL('image/jpeg',.92),'JPEG',0,0,W,H)});
+ d.save('smart-board.pdf')};
+
+/* ===== ضبط فیلم از تخته (خروجی MP4، کم‌حجم و با کیفیت) ===== */
+(function(){
+ const REC_MAX_SIDE=1600;   // بزرگ‌ترین ضلع فیلم (پیکسل)
+ const REC_FPS=30;          // تعداد فریم در ثانیه
+ const BITS_PER_PX=0.035;   // کیفیت: عدد بزرگ‌تر = کیفیت و حجم بیشتر
+ const AUDIO_BPS=96000;     // صدای میکروفون و محیط (بدون حذف نویز تا صدای کلاس هم ثبت شود)
+
+ let R=null, starting=false, toastT=0;
+
+ function toast(msg,ms){
+  const t=$('toast');t.textContent=msg;t.style.display='block';
+  clearTimeout(toastT);toastT=setTimeout(()=>{t.style.display='none'},ms||4500);
+ }
+ function fmtTime(sec){
+  const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60,p=n=>String(n).padStart(2,'0');
+  return fa(h?h+':'+p(m)+':'+p(s):p(m)+':'+p(s));
+ }
+ function pickMime(withAudio){
+  const mp4=withAudio
+   ?['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1.4D0028,mp4a.40.2','video/mp4;codecs=avc1.42E028,mp4a.40.2','video/mp4;codecs=avc1,mp4a.40.2','video/mp4']
+   :['video/mp4;codecs=avc1.640028','video/mp4;codecs=avc1.4D0028','video/mp4;codecs=avc1.42E028','video/mp4;codecs=avc1','video/mp4'];
+  const webm=withAudio
+   ?['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm']
+   :['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];
+  for(const m of mp4.concat(webm)){try{if(MediaRecorder.isTypeSupported(m))return m}catch(e){}}
+  return '';
+ }
+ function setUI(on){
+  const b=$('recBtn');
+  b.classList.toggle('recording',on);
+  document.body.classList.toggle('recording',on);
+  if(!on){b.innerHTML='🎥 ضبط صفحه';$('recBadgeTime').textContent=fa('00:00');$('recPause').textContent='⏸ مکث'}
+ }
+
+ // ترکیب همان چیزی که روی صفحه دیده می‌شود (بوم + گیف‌ها + اشاره‌گر) در یک بوم مخصوص ضبط؛
+ // نوارابزارها و پنجره‌ها در فیلم نمی‌آیند و گیف‌ها هم ثبت می‌شوند.
+ function paintFrame(){
+  const {c,rw,rh}=R;
+  const sr={left:0,top:0,width:AW,height:AH};
+  const fw=cv.offsetWidth, fh=cv.offsetHeight;
+  if(!fw||!fh)return;
+  const fl=sr.left+(sr.width-fw)/2, ft=sr.top+(sr.height-fh)/2;   // کادر تخته در حالت زوم ۱۰۰٪
+  const k=Math.min(rw/fw,rh/fh);
+  c.setTransform(1,0,0,1,0,0);
+  c.fillStyle='#cbd5e1';c.fillRect(0,0,rw,rh);
+  c.save();
+  c.translate((rw-fw*k)/2,(rh-fh*k)/2);c.scale(k,k);c.translate(-fl,-ft);
+  c.beginPath();c.rect(fl,ft,fw,fh);c.clip();
+  c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
+  const r=cvRect();
+  c.drawImage(cv,r.left,r.top,r.width,r.height);
+  document.querySelectorAll('#gifLayer img').forEach(el=>{
+   if(!el.complete||!el.naturalWidth)return;
+   const l=parseFloat(el.style.left),t=parseFloat(el.style.top),w=parseFloat(el.style.width),h=parseFloat(el.style.height);
+   if(!(w>0&&h>0))return;
+   const m=/rotate\(([-\d.eE+]+)rad\)/.exec(el.style.transform||'');
+   const ar=el.naturalWidth/el.naturalHeight;
+   let dw=w,dh=h;if(w/h>ar)dw=h*ar;else dh=w/ar;
+   c.save();c.translate(l+w/2,t+h/2);if(m)c.rotate(parseFloat(m[1]));
+   c.drawImage(el,-dw/2,-dh/2,dw,dh);c.restore();
+  });
+  const lz=$('laser');
+  if(lz.style.display==='block'&&lz.style.left){
+   const lw=lz.offsetWidth,lh=lz.offsetHeight,lr={left:parseFloat(lz.style.left)-0.2*lw,top:parseFloat(lz.style.top)-0.2*lh,width:lw,height:lh};
+   c.save();
+   c.font='34px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",Vazirmatn,sans-serif';
+   c.textAlign='center';c.textBaseline='middle';
+   c.shadowColor='rgba(220,38,38,.75)';c.shadowBlur=8;
+   c.fillText(lz.textContent,lr.left+lr.width/2,lr.top+lr.height/2);
+   c.restore();
+  }
+  c.restore();
+ }
+
+ async function startRec(){
+  if(R||starting)return;
+  if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){
+   toast('این مرورگر از ضبط فیلم پشتیبانی نمی‌کند. لطفاً از Chrome، Edge یا Safari به‌روز استفاده کنید.',7000);return;
+  }
+  starting=true;
+  try{
+   fixPending();
+   $('recBtn').textContent='⏳ در حال آماده‌سازی...';
+   // صدای معلم (اختیاری): اگر اجازه ندهند، فیلم بدون صدا ضبط می‌شود
+   let mic=null,micErr='';
+   if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia))micErr='NoApi';
+   else{
+    const tries=[{echoCancellation:false,noiseSuppression:false,autoGainControl:true,channelCount:{ideal:2},sampleRate:{ideal:48000}},{echoCancellation:false,noiseSuppression:false,autoGainControl:true},true];
+    for(const a of tries){
+     try{mic=await navigator.mediaDevices.getUserMedia({audio:a});micErr='';break}
+     catch(e){micErr=e&&e.name||'Error';if(micErr==='NotAllowedError'||micErr==='SecurityError'||micErr==='NotFoundError')break}
+    }
+    if(mic&&!mic.getAudioTracks().length){mic=null;micErr='NotFoundError'}
+   }
+
+   const d=Math.max(1,devicePixelRatio||1);
+   const sc=Math.min(REC_MAX_SIDE/Math.max(W,H),d);
+   const rw=Math.max(2,Math.round(W*sc/2)*2), rh=Math.max(2,Math.round(H*sc/2)*2);   // اندازه زوج برای H.264
+   const oc=document.createElement('canvas');oc.width=rw;oc.height=rh;
+   const c=oc.getContext('2d',{alpha:false});
+   R={micErr,c,rw,rh,mic,chunks:[],t0:0,timer:0,tick:0,wl:null,mr:null,mime:'',paused:0,pausedTotal:0,an:null,ac:null};
+   if(mic)try{const AC=window.AudioContext||window.webkitAudioContext,ac=new AC(),an=ac.createAnalyser();ac.createMediaStreamSource(mic).connect(an);R.an=an;R.ac=ac;if(ac.state==='suspended')ac.resume().catch(()=>{})}catch(e){}
+   paintFrame();
+
+   const stream=oc.captureStream(REC_FPS);
+   if(mic)mic.getAudioTracks().forEach(t=>stream.addTrack(t));
+   const mime=pickMime(!!mic);
+   const bps=Math.round(Math.min(2500000,Math.max(800000,rw*rh*REC_FPS*BITS_PER_PX)));
+   const opts={videoBitsPerSecond:bps};
+   if(mime)opts.mimeType=mime;
+   if(mic)opts.audioBitsPerSecond=AUDIO_BPS;
+   let mr;
+   try{mr=new MediaRecorder(stream,opts)}
+   catch(e){try{mr=new MediaRecorder(stream)}catch(e2){
+    if(mic)mic.getTracks().forEach(t=>t.stop());
+    R=null;setUI(false);toast('شروع ضبط ممکن نشد.');return;}}
+   R.mr=mr;R.mime=mr.mimeType||mime||'';
+   mr.ondataavailable=e=>{if(e.data&&e.data.size)R.chunks.push(e.data)};
+   mr.onerror=()=>{toast('در ضبط خطایی رخ داد؛ ضبط متوقف شد.');stopRec()};
+   const my=R;
+   mr.onstop=()=>finish(my);
+   mr.start(1000);
+
+   R.t0=Date.now();
+   R.timer=setInterval(paintFrame,Math.round(1000/REC_FPS));   // در تب پس‌زمینه هم ادامه می‌دهد
+   R.tick=setInterval(()=>{
+    const t=fmtTime(Math.floor((Date.now()-R.t0-R.pausedTotal-(R.paused?Date.now()-R.paused:0))/1000));
+    $('recBtn').innerHTML='⏹ توقف ضبط <span class="recDot"></span> '+t;
+    $('recBadgeTime').textContent=t;
+    if(R.an){if(R.ac&&R.ac.state==='suspended')R.ac.resume().catch(()=>{});const a=new Uint8Array(R.an.fftSize);R.an.getByteTimeDomainData(a);let m=0;for(const v of a)m=Math.max(m,Math.abs(v-128));
+     if(!R.paused){R.heard=R.heard||m>1;if(!R.heard&&!R.warned&&Date.now()-R.t0>5000){R.warned=1;toast('میکروفون روشن است ولی صدایی دریافت نمی‌شود. ممکن است میکروفون بی‌صدا باشد یا برنامهٔ دیگری آن را در اختیار گرفته باشد.',8000)}}$('recMic').style.background=R.paused?'#475569':(m>5?'#22c55e':'#b45309')}else{$('recMic').textContent='🔇';$('recMic').style.background='#dc2626';$('recMic').title='میکروفون فعال نیست؛ فیلم بدون صدا ضبط می‌شود'}
+   },500);
+   try{if(navigator.wakeLock)R.wl=await navigator.wakeLock.request('screen')}catch(e){}
+   setUI(true);
+   $('recBtn').innerHTML='⏹ توقف ضبط <span class="recDot"></span> '+fa('00:00');
+   const E=R.micErr;
+   toast(mic?'ضبط شروع شد (با صدای میکروفون و محیط). برای پایان، دوباره روی دکمه ضبط بزنید.':
+    (E==='NoApi'||!window.isSecureContext?'ضبط بدون صدا شروع شد: این صفحه از یک آدرس ناامن (مثل content:// یا http) باز شده و مرورگر اجازهٔ دسترسی به میکروفون را به آن نمی‌دهد. ضبط را متوقف کنید و صفحه را از یک لینک https باز کنید.':E==='NotAllowedError'||E==='SecurityError'?'ضبط بدون صدا شروع شد چون اجازهٔ میکروفون داده نشده است. ضبط را متوقف کنید، اجازهٔ میکروفون را برای این صفحه فعال کنید (یا فایل را مستقیم در Chrome/Safari باز کنید، نه داخل پیش‌نمایش برنامه) و دوباره ضبط کنید.':
+    E==='NotFoundError'?'ضبط بدون صدا شروع شد چون میکروفونی روی دستگاه پیدا نشد.':'ضبط بدون صدا شروع شد چون میکروفون در دسترس نیست ('+E+').'),mic?4000:12000);
+  }finally{starting=false}
+ }
+
+ function stopRec(){
+  if(!R)return;
+  const my=R;
+  clearInterval(my.timer);clearInterval(my.tick);
+  try{if(my.wl)my.wl.release()}catch(e){}
+  try{paintFrame()}catch(e){}
+  try{if(my.mr.state!=='inactive')my.mr.stop();else finish(my)}catch(e){finish(my)}
+ }
+
+ function finish(my){
+  if(R!==my)return;
+  R=null;
+  try{my.mic&&my.mic.getTracks().forEach(t=>t.stop())}catch(e){}
+  try{my.ac&&my.ac.close()}catch(e){}
+  setUI(false);
+  if(!my.chunks.length){toast('فیلمی ثبت نشد.');return}
+  const isMp4=/mp4/i.test(my.mime);
+  const blob=new Blob(my.chunks,{type:isMp4?'video/mp4':'video/webm'});
+  const n=new Date(),p=v=>String(v).padStart(2,'0');
+  const name=`board-${n.getFullYear()}-${p(n.getMonth()+1)}-${p(n.getDate())}_${p(n.getHours())}-${p(n.getMinutes())}.${isMp4?'mp4':'webm'}`;
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download=name;
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),120000);
+  const mb=(blob.size/1048576).toFixed(1);
+  toast(isMp4?`فیلم ذخیره شد (${fa(mb)} مگابایت).`:`مرورگر شما فقط فرمت WebM را پشتیبانی می‌کند و فیلم با همین فرمت ذخیره شد. برای خروجی MP4 از Chrome، Edge یا Safari به‌روز استفاده کنید.`,8000);
+ }
+
+ $('recBtn').onclick=()=>{R?stopRec():startRec()};
+ $('recStop').onclick=stopRec;
+ $('recPause').onclick=()=>{if(!R||!R.mr)return;
+  if(R.mr.state==='recording'){R.mr.pause();R.paused=Date.now();$('recPause').textContent='▶ ادامه';toast('ضبط موقتاً متوقف شد. برای ادامه روی «ادامه» بزنید.',2500)}
+  else if(R.mr.state==='paused'){R.mr.resume();R.pausedTotal+=Date.now()-R.paused;R.paused=0;$('recPause').textContent='⏸ مکث'}};
+ addEventListener('beforeunload',e=>{if(R){e.preventDefault();e.returnValue=''}});
+})();
+
+/* ====================== افزونه‌های جدید تخته ====================== */
+const faN=n=>fa(String(+(+n).toFixed(2))).replace('.','٫');
+const PAL=['#2563eb','#dc2626','#16a34a','#d97706','#7c3aed','#0891b2','#db2777','#65a30d'];
+const hexA=(h,a)=>{const n=parseInt(h.slice(1),16);return `rgba(${n>>16},${n>>8&255},${n&255},${a})`};
+const hexRGB=h=>{const n=parseInt(h.slice(1),16);return[n>>16,n>>8&255,n&255]};
+const AR=/[\u0600-\u06FF]/;
+const OBJ={};
+function drawObj(c,it){
+ const cx=it.x+it.w/2,cy=it.y+it.h/2;
+ c.translate(cx,cy);if(it.rot)c.rotate(it.rot);
+ c.direction='ltr';c.lineCap=c.lineJoin='round';c.textBaseline='alphabetic';c.textAlign='center';
+ const D=OBJ[it.k];if(D)D(c,it,it.w,it.h);
+}
+function place(o,size,ar){size=size||Math.min(W,H)*.45;o.w=size;o.h=size/(ar||1);o.x=CX-o.w/2;o.y=CY-o.h/2;o.rot=0;return o}
+function insertObj(o){snap();const idx=P().items.length;P().items.push(o);ui();beginPendingItems([idx])}
+function applyEdit(it,o){snap();const k={x:it.x,y:it.y,w:it.w,h:it.h,rot:it.rot};Object.assign(it,o,k);ui()}
+/* ---------- پنجره عمومی ---------- */
+let OMS=null;
+function openOM(title,body,build,ok,opt){
+ opt=opt||{};
+ $('omTitle').textContent=title;$('omBody').innerHTML=body;
+ $('omPvBox').style.display=opt.nopv?'none':'flex';
+ $('omOk').textContent=opt.okTxt||'✓ درج روی تخته';
+ OMS={build,ok,sync:opt.sync,click:opt.click};
+ const ob=$('omBody');
+ ob.oninput=ob.onchange=e=>{if(OMS.sync)OMS.sync(e);omPv()};
+ ob.onclick=e=>{if(OMS.click)OMS.click(e);};
+ $('omModal').style.display='flex';
+ if(opt.init)opt.init();
+ omPv();
+}
+function closeOM(){$('omModal').style.display='none';OMS=null}
+function omPv(){
+ if(!OMS||!OMS.build)return;
+ const cv2=$('omPv'),c=cv2.getContext('2d');
+ c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cv2.width,cv2.height);
+ let o;try{o=OMS.build()}catch(e){o=null}
+ if(!o)return;
+ const pad=14,sc=Math.min((cv2.width-2*pad)/o.w,(cv2.height-2*pad)/o.h,2);
+ const w=o.w*sc,h=o.h*sc;
+ const t=Object.assign({},o,{x:(cv2.width-w)/2,y:(cv2.height-h)/2,w,h,rot:0});
+ c.save();drawObj(c,t);c.restore();
+}
+$('omX').onclick=$('omCancel').onclick=closeOM;
+$('omOk').onclick=()=>{if(!OMS)return;const o=OMS.build&&OMS.build();if(OMS.build&&!o)return;const f=OMS.ok;closeOM();f(o)};
+
+/* ---------- ۴) زاویه ---------- */
+OBJ.angle=(c,it,w,h)=>{
+ const r=Math.min(w,h)/2*.92,d=it.deg*Math.PI/180;
+ c.strokeStyle=c.fillStyle=it.c;c.lineWidth=it.lw||3;
+ c.beginPath();c.moveTo(0,0);c.lineTo(r,0);c.moveTo(0,0);c.lineTo(r*Math.cos(d),-r*Math.sin(d));c.stroke();
+ const ar=r*.28;
+ if(Math.round(it.deg)===90){c.strokeRect(0,-ar*.8,ar*.8,ar*.8)}
+ else{c.save();c.globalAlpha=.16;c.beginPath();c.moveTo(0,0);c.arc(0,0,ar,0,-d,true);c.closePath();c.fill();c.restore();
+  c.beginPath();c.arc(0,0,ar,0,-d,true);c.stroke()}
+ const m=-d/2;c.font=`700 ${Math.max(12,r*.17)}px Vazirmatn,Tahoma`;c.textBaseline='middle';
+ c.fillText(faN(it.deg)+'°',Math.cos(m)*r*.56,Math.sin(m)*r*.56);
+ c.beginPath();c.arc(0,0,3,0,7);c.fill();
+};
+function openAngle(it){
+ const d=it?it.deg:60;
+ openOM('∠ رسم زاویه',`<div style="font-size:14px">اندازهٔ زاویه: <b id="agV">${faN(d)}</b>°</div>
+ <input type="range" id="agR" min="1" max="360" step="1" value="${d}" style="width:100%">
+ <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${[30,45,60,90,120,135,180,270].map(v=>`<button type="button" data-d="${v}">${faN(v)}°</button>`).join('')}
+ <label style="font-size:13px">مقدار دقیق: <input type="number" id="agN" min="1" max="360" step="0.5" value="${d}" style="width:72px;padding:4px;border-radius:8px;border:1px solid #cbd5e1"></label></div>`,
+ ()=>({t:'obj',k:'angle',deg:Math.max(1,Math.min(360,+$('agN').value||+$('agR').value)),c:it?it.c:color,lw:it?it.lw:Math.max(2,+$('wd').value),w:300,h:300}),
+ o=>it?applyEdit(it,{deg:o.deg}):insertObj(place(o,Math.min(W,H)*.35)),
+ {okTxt:it?'✓ اعمال':'✓ درج روی تخته',
+  sync:e=>{if(e.target.id==='agR')$('agN').value=$('agR').value;else if(e.target.id==='agN')$('agR').value=$('agN').value;$('agV').textContent=faN($('agN').value)},
+  click:e=>{const b=e.target.closest('[data-d]');if(b){$('agR').value=$('agN').value=b.dataset.d;$('agV').textContent=faN(b.dataset.d)}}});
+}
+
+/* ---------- ۶) توابع معروف ---------- */
+const FNS={
+ lin:['y = x',x=>x],par:['y = x²',x=>x*x],pard:['y = −x²',x=>-x*x],parh:['x = y²'],
+ cub:['y = x³',x=>x*x*x],sqrt:['y = √x',x=>x>=0?Math.sqrt(x):NaN],abs:['y = |x|',Math.abs],
+ inv:['y = 1/x',x=>1/x],inv2:['y = 1/x²',x=>1/(x*x)],exp:['y = 2ˣ',x=>Math.pow(2,x)],expd:['y = (½)ˣ',x=>Math.pow(.5,x)],
+ log:['y = log₂x',x=>x>0?Math.log2(x):NaN],ln:['y = ln x',x=>x>0?Math.log(x):NaN],flr:['y = [x]',Math.floor],sgn:['y = sgn x',Math.sign]
+};
+const FNAMES={lin:'خط y = x',par:'سهمی رو به بالا y = x²',pard:'سهمی رو به پایین y = −x²',parh:'سهمی افقی x = y²',cub:'تابع x³',sqrt:'رادیکال √x',abs:'قدرمطلق |x|',inv:'هذلولی 1/x',inv2:'تابع 1/x²',exp:'نمایی 2ˣ',expd:'نمایی (½)ˣ',log:'لگاریتم log₂x',ln:'لگاریتم طبیعی ln x',flr:'جزء صحیح [x]',sgn:'تابع علامت sgn x'};
+function axes2(c,w,h,xr,yr,xt,yt,grid,xl,yl){
+ const ux=(w/2*.86)/xr,uy=(h/2*.86)/yr,ex=w/2*.97,ey=h/2*.97;
+ const fs=Math.max(9,Math.min(w,h)*.042);
+ c.font=`600 ${fs}px Vazirmatn,Tahoma`;c.textBaseline='alphabetic';
+ if(grid){c.strokeStyle='#e2e8f0';c.lineWidth=1;c.beginPath();xt.forEach(t=>{c.moveTo(t.v*ux,-ey);c.lineTo(t.v*ux,ey)});yt.forEach(t=>{c.moveTo(-ex,-t.v*uy);c.lineTo(ex,-t.v*uy)});c.stroke()}
+ c.strokeStyle=c.fillStyle='#0f172a';c.lineWidth=1.8;c.beginPath();
+ c.moveTo(-ex,0);c.lineTo(ex,0);c.moveTo(0,ey);c.lineTo(0,-ey);c.stroke();
+ c.beginPath();c.moveTo(ex,0);c.lineTo(ex-9,-4);c.lineTo(ex-9,4);c.fill();
+ c.beginPath();c.moveTo(0,-ey);c.lineTo(-4,-ey+9);c.lineTo(4,-ey+9);c.fill();
+ c.lineWidth=1.4;c.beginPath();
+ xt.forEach(t=>{c.moveTo(t.v*ux,-3);c.lineTo(t.v*ux,3)});yt.forEach(t=>{c.moveTo(-3,-t.v*uy);c.lineTo(3,-t.v*uy)});c.stroke();
+ c.textAlign='center';xt.forEach(t=>t.l&&c.fillText(t.l,t.v*ux,fs+5));
+ c.textAlign='right';yt.forEach(t=>t.l&&c.fillText(t.l,-6,-t.v*uy+fs*.35));
+ c.font=`italic 700 ${fs*1.3}px Georgia,serif`;c.textAlign='left';
+ c.fillText(xl||'x',ex-fs,-8);c.fillText(yl||'y',8,-ey+fs);c.textAlign='right';c.fillText('O',-5,fs+3);
+ return{ux,uy};
+}
+OBJ.func=(c,it,w,h)=>{
+ const R=it.rng||5,F=FNS[it.f];if(!F)return;
+ const st=R>6?2:1,xt=[],yt=[];for(let i=-R;i<=R;i+=st)if(i){xt.push({v:i,l:faN(i)});yt.push({v:i,l:faN(i)})}
+ const {ux,uy}=axes2(c,w,h,R*1.05,R*1.05,xt,yt,it.grid);
+ c.save();c.beginPath();c.rect(-R*ux,-R*uy,2*R*ux,2*R*uy);c.clip();
+ c.strokeStyle=it.c;c.fillStyle=it.c;c.lineWidth=it.lw||3.2;
+ const dot=(x,y,fill)=>{c.beginPath();c.arc(x*ux,-y*uy,4,0,7);if(fill)c.fill();else{c.save();c.fillStyle='#fff';c.fill();c.restore();c.stroke()}};
+ if(it.f==='flr'){for(let k=-R;k<R;k++){c.beginPath();c.moveTo(k*ux,-k*uy);c.lineTo((k+1)*ux,-k*uy);c.stroke();dot(k,k,1);dot(k+1,k,0)}}
+ else if(it.f==='sgn'){[[-R,-1,0,-1],[0,1,R,1]].forEach(s=>{c.beginPath();c.moveTo(s[0]*ux,-s[1]*uy);c.lineTo(s[2]*ux,-s[3]*uy);c.stroke()});dot(0,0,1);dot(0,1,0);dot(0,-1,0)}
+ else if(it.f==='parh'){c.beginPath();for(let i=0;i<=200;i++){const y=-R+2*R*i/200;const x=y*y;i?c.lineTo(x*ux,-y*uy):c.moveTo(x*ux,-y*uy)}c.stroke()}
+ else{const N=600;c.beginPath();let pen=false,py=0;
+  for(let i=0;i<=N;i++){const x=-R+2*R*i/N,y=F[1](x);
+   if(!isFinite(y)||Math.abs(y)>R*4||(pen&&Math.abs(y-py)>R*1.5)){pen=false;continue}
+   pen?c.lineTo(x*ux,-y*uy):c.moveTo(x*ux,-y*uy);pen=true;py=y}
+  c.stroke()}
+ c.restore();
+ c.font=`700 ${Math.max(11,Math.min(w,h)*.055)}px Georgia,serif`;c.textAlign='right';c.fillStyle=it.c;c.fillText(F[0],w/2*.96,-h/2*.9);
+};
+function funcFromKey(k){return place({t:'obj',k:'func',f:k,rng:5,grid:true,c:color,lw:Math.max(2.4,+$('wd').value*.8)},Math.min(W,H)*.5)}
+function openFunc(it){
+ const o0=it||{f:'par',rng:5,grid:true};
+ openOM('📈 ویرایش تابع',`<div><label style="font-size:13px">تابع:</label><select id="fnK" class="pdfPickSel">${Object.keys(FNS).map(k=>`<option value="${k}" ${k===o0.f?'selected':''}>${FNAMES[k]}</option>`).join('')}</select></div>
+ <div style="font-size:13px">بازهٔ محورها: ±<b id="fnRv">${faN(o0.rng)}</b></div><input type="range" id="fnR" min="2" max="12" value="${o0.rng}" style="width:100%">
+ <label style="font-size:13px"><input type="checkbox" id="fnG" ${o0.grid?'checked':''}> خطوط راهنما (شبکه)</label>`,
+ ()=>({t:'obj',k:'func',f:$('fnK').value,rng:+$('fnR').value,grid:$('fnG').checked,c:it?it.c:color,lw:it?it.lw:3.2,w:300,h:300}),
+ o=>applyEdit(it,{f:o.f,rng:o.rng,grid:o.grid}),{okTxt:'✓ اعمال',sync:()=>{$('fnRv').textContent=faN($('fnR').value)}});
+}
+
+/* ---------- ۷) مثلثات ---------- */
+function piLab(v){ // v بر حسب π
+ if(Math.abs(v)<1e-9)return '۰';
+ for(let d=1;d<=12;d++){const n=Math.round(v*d);if(Math.abs(v*d-n)<1e-6){const g=gcd(Math.abs(n),d),a=n/g,b=d/g;const s=a<0?'−':'';const A=Math.abs(a);return s+(A===1?'':fa(A))+'π'+(b===1?'':'/'+fa(b))}}
+ return faN(v)+'π';
+}
+const gcd=(a,b)=>b?gcd(b,a%b):a;
+function trigCurve(c,ux,uy,xr,Ap,T,kind,col,lw,ymax){
+ c.save();c.beginPath();c.rect(-xr*ux,-ymax*uy,2*xr*ux,2*ymax*uy);c.clip();
+ c.strokeStyle=col;c.lineWidth=lw;
+ const f=x=>{const z=x/T;return kind==='sin'?Ap*Math.sin(z):kind==='cos'?Ap*Math.cos(z):kind==='tan'?Ap*Math.tan(z):Ap/Math.tan(z)};
+ c.beginPath();let pen=false,py=0;const N=900;
+ for(let i=0;i<=N;i++){const x=-xr+2*xr*i/N,y=f(x);
+  if(!isFinite(y)||Math.abs(y)>ymax*3||(pen&&Math.abs(y-py)>ymax*1.2)){pen=false;continue}
+  pen?c.lineTo(x*ux,-y*uy):c.moveTo(x*ux,-y*uy);pen=true;py=y}
+ c.stroke();c.restore();
+}
+OBJ.trig=(c,it,w,h)=>{
+ if(it.tk==='circle')return trigCircle(c,it,w,h);
+ const A=it.A||1,T=it.T||2,np=it.np||2,xr=np*T*Math.PI/2,kind=it.tk;
+ const both=kind==='sincos';
+ const tanlike=kind==='tan'||kind==='cot';
+ const ymax=tanlike?3:Math.max(1,A)*1.25;
+ const xt=[],yt=[],step=T/4;
+ for(let k=-Math.floor(np*T/2/step);k<=Math.floor(np*T/2/step);k++)if(k)xt.push({v:k*step*Math.PI,l:piLab(k*step)});
+ if(tanlike){[-2,-1,1,2].forEach(v=>yt.push({v,l:faN(v)}))}else{yt.push({v:A,l:faN(A)},{v:-A,l:faN(-A)})}
+ const {ux,uy}=axes2(c,w,h,xr*1.06,ymax*1.06,xt,yt,it.grid,'x','y');
+ const lw=it.lw||3;
+ if(tanlike){c.save();c.strokeStyle='#94a3b8';c.setLineDash([6,5]);c.lineWidth=1.3;c.beginPath();
+  const off=kind==='tan'?.5:0;for(let k=-20;k<=20;k++){const x=T*Math.PI*(k+off);if(Math.abs(x)<=xr){c.moveTo(x*ux,-ymax*uy);c.lineTo(x*ux,ymax*uy)}}c.stroke();c.restore()}
+ if(both){trigCurve(c,ux,uy,xr,A,T,'sin','#dc2626',lw,ymax);trigCurve(c,ux,uy,xr,A,T,'cos','#2563eb',lw,ymax)}
+ else trigCurve(c,ux,uy,xr,A,T,kind,it.c,lw,ymax);
+ const nm={sin:'y = sin x',cos:'y = cos x',tan:'y = tan x',cot:'y = cot x',sincos:'sin x , cos x'}[kind];
+ c.font=`700 ${Math.max(11,Math.min(w,h)*.05)}px Georgia,serif`;c.textAlign='right';c.fillStyle=it.c;
+ const A2=A===1?'':faN(A)+' ',T2=T===(tanlike?1:2)?'':' (دوره '+piLab(T)+')';
+ c.fillText(nm.replace('= ','= '+A2)+(both?'':T2),w/2*.96,-h/2*.92);
+};
+function trigCircle(c,it,w,h){
+ const R=w/2/1.9,th=(it.deg||0)*Math.PI/180,fs=Math.max(9,R*.11),showM=it.th!==false;
+ c.lineWidth=1.8;c.strokeStyle='#0f172a';c.fillStyle='#0f172a';
+ const ex=w/2*.97,ey=h/2*.97;
+ // محورهای تانژانت و کتانژانت
+ if(it.tc){c.save();c.strokeStyle='#16a34a';c.lineWidth=1.8;c.beginPath();c.moveTo(R,-ey);c.lineTo(R,ey);c.stroke();
+  c.strokeStyle='#d97706';c.beginPath();c.moveTo(-ex,-R);c.lineTo(ex,-R);c.stroke();
+  c.font=`700 ${fs*1.15}px Georgia,serif`;c.fillStyle='#16a34a';c.textAlign='left';c.fillText('tan',R+6,-ey+fs*1.2);
+  c.fillStyle='#d97706';c.textAlign='right';c.fillText('cot',ex-2,-R-6);c.restore()}
+ c.beginPath();c.arc(0,0,R,0,7);c.stroke();
+ c.beginPath();c.moveTo(-ex,0);c.lineTo(ex,0);c.moveTo(0,ey);c.lineTo(0,-ey);c.stroke();
+ c.beginPath();c.moveTo(ex,0);c.lineTo(ex-9,-4);c.lineTo(ex-9,4);c.fill();c.beginPath();c.moveTo(0,-ey);c.lineTo(-4,-ey+9);c.lineTo(4,-ey+9);c.fill();
+ c.font=`italic 700 ${fs*1.2}px Georgia,serif`;c.textAlign='left';c.fillText('cos',ex-fs*2.4,fs*1.4);c.fillText('sin',8,-ey+fs*1.2);
+ c.font=`600 ${fs}px Vazirmatn`;c.textAlign='right';c.fillText('O',-4,fs+2);
+ c.textAlign='center';[['۱',1,0],['−۱',-1,0]].forEach(a=>c.fillText(a[0],a[1]*R+(a[1]>0?-fs*.2:0),fs+4));
+ // ربع‌ها
+ c.save();c.fillStyle='#64748b';c.font=`700 ${fs*1.3}px Vazirmatn`;
+ [['I',.45,-.45],['II',-.45,-.45],['III',-.45,.55],['IV',.45,.55]].forEach(q=>c.fillText(q[0],q[1]*R,q[2]*R));c.restore();
+ // زوایای ویژه
+ if(it.sp){c.save();c.font=`600 ${fs*.85}px Vazirmatn`;
+  for(let d=0;d<360;d+=30){const a=d*Math.PI/180,x=Math.cos(a)*R,y=-Math.sin(a)*R;c.fillStyle='#0f172a';c.beginPath();c.arc(x,y,2.6,0,7);c.fill();
+   if(d%90===0&&0){}
+   const rx=Math.cos(a)*(R+fs*1.9),ry=-Math.sin(a)*(R+fs*1.5);c.fillStyle='#475569';c.textAlign='center';
+   c.fillText(faN(d)+'°',rx,ry-1);c.fillText(piLab(d/180),rx,ry+fs*.95)}
+  [45,135,225,315].forEach(d=>{const a=d*Math.PI/180;c.beginPath();c.arc(Math.cos(a)*R,-Math.sin(a)*R,2.6,0,7);c.fill()});c.restore()}
+ if(it.co){c.save();c.font=`600 ${fs*.7}px Vazirmatn`;c.fillStyle='#7c3aed';c.textAlign='center';
+  [[0,'(۱ ، ۰)'],[90,'(۰ ، ۱)'],[180,'(−۱ ، ۰)'],[270,'(۰ ، −۱)']].forEach(p=>{const a=p[0]*Math.PI/180;c.fillText(p[1],Math.cos(a)*R*.62,-Math.sin(a)*R*.62+(p[0]%180?(p[0]===90?fs*1.1:-fs*.5):-fs*.5))});c.restore()}
+ // نقطهٔ M و پیش‌افکنی‌ها (فقط وقتی کاربر «نمایش زاویهٔ θ» را روشن کند)
+ if(showM){
+ // نقطهٔ M و پیش‌افکنی‌ها
+ const mx=Math.cos(th)*R,my=-Math.sin(th)*R;
+ c.save();c.setLineDash([]);c.lineWidth=2.6;
+ c.strokeStyle='#dc2626';c.beginPath();c.moveTo(mx,0);c.lineTo(mx,my);c.stroke();
+ c.strokeStyle='#2563eb';c.beginPath();c.moveTo(0,0);c.lineTo(mx,0);c.stroke();
+ c.strokeStyle='#0f172a';c.beginPath();c.moveTo(0,0);c.lineTo(mx,my);c.stroke();
+ c.lineWidth=1.8;c.strokeStyle='#0f172a';c.beginPath();c.arc(0,0,R*.2,0,-th,true);c.stroke();
+ const cs=Math.cos(th),sn=Math.sin(th);
+ if(it.tc){const lim=ey/R;
+  if(Math.abs(cs)>1e-3){const t=Math.max(-lim,Math.min(lim,sn/cs));c.strokeStyle='#16a34a';c.beginPath();c.moveTo(R,0);c.lineTo(R,-t*R);c.stroke();
+   c.setLineDash([4,4]);c.lineWidth=1.3;c.strokeStyle='#64748b';c.beginPath();c.moveTo(0,0);c.lineTo(cs>0?R:-R,cs>0?-t*R:t*R);c.stroke();c.setLineDash([])}
+  if(Math.abs(sn)>1e-3){const t=Math.max(-lim,Math.min(lim,cs/sn));c.lineWidth=2.6;c.strokeStyle='#d97706';c.beginPath();c.moveTo(0,-R);c.lineTo(t*R,-R);c.stroke()}}
+ c.fillStyle='#7c3aed';c.beginPath();c.arc(mx,my,5,0,7);c.fill();
+ c.font=`italic 700 ${fs*1.2}px Georgia,serif`;c.textAlign='center';c.fillText('M',mx+(cs>=0?fs:-fs),my+(sn>=0?-fs*.6:fs*1.2));
+ c.font=`700 ${fs*1.1}px Vazirmatn`;c.fillStyle='#0f172a';c.fillText('θ = '+faN(it.deg||0)+'°',R*.34*Math.cos(th/2)+ (th>.5?0:fs*1.4),-R*.34*Math.sin(th/2)-(th>.5?0:fs*.3));
+ c.restore();
+ if(it.va){const v=x=>Math.abs(x)>1e3?'تعریف نشده':faN(Math.round(x*1000)/1000);
+  c.save();c.font=`700 ${fs}px Vazirmatn`;c.textAlign='left';const X=-w/2+6;let Y=-h/2+fs*1.4;
+  [['sin θ = '+v(sn),'#dc2626'],['cos θ = '+v(cs),'#2563eb'],['tan θ = '+(Math.abs(cs)<1e-9?'تعریف نشده':v(sn/cs)),'#16a34a'],['cot θ = '+(Math.abs(sn)<1e-9?'تعریف نشده':v(cs/sn)),'#d97706']].forEach(t=>{c.fillStyle=t[1];c.fillText(t[0],X,Y);Y+=fs*1.35});c.restore()}
+}
+}
+function openTrig(it,tk0){
+ const o=it||{tk:tk0||'sin',A:1,T:2,np:2,deg:30,th:false,sp:true,co:false,tc:true,va:true,grid:true};
+ openOM('〰️ مثلثات',`<div><select id="tgK" class="pdfPickSel">${[['sin','نمودار سینوس'],['cos','نمودار کسینوس'],['sincos','سینوس و کسینوس با هم'],['tan','نمودار تانژانت'],['cot','نمودار کتانژانت'],['circle','دایرهٔ مثلثاتی (با محورهای چهارگانه)']].map(a=>`<option value="${a[0]}" ${a[0]===o.tk?'selected':''}>${a[1]}</option>`).join('')}</select></div>
+ <div id="tgG">
+  <div style="font-size:13px">دامنهٔ تغییر (دامنه): <b id="tgAv">${faN(o.A)}</b></div><input type="range" id="tgA" min="0.5" max="3" step="0.5" value="${o.A}" style="width:100%">
+  <div style="font-size:13px">دورهٔ تناوب (بر حسب π): <b id="tgTv">${faN(o.T)}</b> <input type="number" id="tgTn" min="0.25" max="8" step="0.25" value="${o.T}" style="width:70px;padding:3px;border-radius:8px;border:1px solid #cbd5e1"></div>
+  <input type="range" id="tgT" min="0.25" max="8" step="0.25" value="${o.T}" style="width:100%">
+  <div style="font-size:13px">تعداد دوره‌های نمایش‌داده‌شده: <b id="tgNv">${faN(o.np)}</b></div><input type="range" id="tgN" min="1" max="6" step="1" value="${o.np}" style="width:100%">
+  <label style="font-size:13px"><input type="checkbox" id="tgGr" ${o.grid?'checked':''}> شبکه</label>
+ </div>
+ <div id="tgC">
+  <label style="font-size:13px;font-weight:700"><input type="checkbox" id="tgTh" ${o.th!==false?'checked':''}> نمایش زاویهٔ θ (نقطهٔ M و خط‌های کمکی)</label>
+  <div id="tgDw"><div style="font-size:13px">زاویهٔ θ: <b id="tgDv">${faN(o.deg)}</b>°</div><input type="range" id="tgD" min="0" max="360" step="1" value="${o.deg}" style="width:100%"></div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;font-size:13px"><label><input type="checkbox" id="tgSp" ${o.sp?'checked':''}> زوایای ویژه</label><label><input type="checkbox" id="tgCo" ${o.co?'checked':''}> مختصات نقاط</label><label><input type="checkbox" id="tgTc" ${o.tc!==false?'checked':''}> محور tan و cot</label><label><input type="checkbox" id="tgVa" ${o.va!==false?'checked':''}> مقدار نسبت‌ها</label></div>
+ </div>`,
+ ()=>{const tk=$('tgK').value;return{t:'obj',k:'trig',tk,A:+$('tgA').value,T:+$('tgTn').value||+$('tgT').value,np:+$('tgN').value,grid:$('tgGr').checked,deg:+$('tgD').value,th:$('tgTh').checked,sp:$('tgSp').checked,co:$('tgCo').checked,tc:$('tgTc').checked,va:$('tgVa').checked,c:it?it.c:color,lw:it?it.lw:3,w:420,h:tk==='circle'?420:300}},
+ o2=>{if(it)applyEdit(it,o2);else{const sq=o2.tk==='circle';insertObj(place(o2,Math.min(W,H)*(sq?.6:.62),sq?1:1.4))}},
+ {okTxt:it?'✓ اعمال':'✓ درج روی تخته',
+  sync:e=>{const id=e.target.id;
+   if(id==='tgT')$('tgTn').value=$('tgT').value;if(id==='tgTn')$('tgT').value=$('tgTn').value;
+   $('tgAv').textContent=faN($('tgA').value);$('tgTv').textContent=faN($('tgTn').value);$('tgNv').textContent=faN($('tgN').value);$('tgDv').textContent=faN($('tgD').value);
+   const circ=$('tgK').value==='circle';$('tgG').style.display=circ?'none':'block';$('tgC').style.display=circ?'block':'none';$('tgDw').style.display=$('tgTh').checked?'block':'none';
+   if(id==='tgK'&&!circ){const tl=$('tgK').value==='tan'||$('tgK').value==='cot';$('tgT').value=$('tgTn').value=tl?1:2}},
+  init:()=>{const circ=$('tgK').value==='circle';$('tgG').style.display=circ?'none':'block';$('tgC').style.display=circ?'block':'none';$('tgDw').style.display=$('tgTh').checked?'block':'none'}});
+}
+
+/* ---------- ۸) حجم‌های سه‌بعدی ---------- */
+const SOLIDS={cube:'مکعب',cuboid:'مکعب مستطیل',sphere:'کره',hemi:'نیم‌کره',cyl:'استوانه',cone:'مخروط',frus:'مخروط ناقص',dcone:'دو مخروط (رأس مشترک)',bicone:'دو مخروط (قاعده مشترک)',pyr4:'هرم مربع‌القاعده',pyr3:'هرم مثلث‌القاعده',pri3:'منشور مثلثی',pri6:'منشور شش‌ضلعی',octa:'هشت‌وجهی منتظم'};
+const SDIM={cube:[1,1,1],cuboid:[1.5,.8,1],sphere:[1,1,1],hemi:[1,1,1],cyl:[.85,1.1,.85],cone:[.95,1.1,.95],frus:[.95,1.1,.95],dcone:[.85,1,.85],bicone:[.85,1,.85],pyr4:[1,1.1,1],pyr3:[1,1.1,1],pri3:[1,1,1],pri6:[1,.9,1],octa:[1,1,1]};
+const mkPoly=(V,F)=>({V,F:F.map(p=>({p}))});
+function lathe(prof,n){
+ const V=[],F=[];prof.forEach(q=>{for(let i=0;i<n;i++){const a=2*Math.PI*i/n;V.push([q[0]*Math.cos(a),q[1],q[0]*Math.sin(a)])}});
+ const my=prof.reduce((s,q)=>s+q[1],0)/prof.length;
+ for(let j=0;j<prof.length-1;j++)for(let i=0;i<n;i++){const i2=(i+1)%n;
+  F.push({p:[j*n+i,j*n+i2,(j+1)*n+i2,(j+1)*n+i],ref:prof[j][1]===prof[j+1][1]?'cap':'ax',up:prof[j][1]>my?1:-1})}
+ return{V,F,smooth:true};
+}
+function prismMesh(n,top,r,hh){ // top: شعاع بالا (0 = هرم)
+ const V=[],F=[];
+ for(let i=0;i<n;i++){const a=2*Math.PI*i/n+Math.PI/2*(n===4?.5:0);V.push([r*Math.cos(a),-hh,r*Math.sin(a)])}
+ if(top>0)for(let i=0;i<n;i++){const a=2*Math.PI*i/n+Math.PI/2*(n===4?.5:0);V.push([r*top*Math.cos(a),hh,r*top*Math.sin(a)])}else V.push([0,hh,0]);
+ F.push({p:[...Array(n).keys()]});
+ if(top>0){F.push({p:[...Array(n).keys()].map(i=>n+i)});for(let i=0;i<n;i++)F.push({p:[i,(i+1)%n,n+(i+1)%n,n+i]})}
+ else for(let i=0;i<n;i++)F.push({p:[i,(i+1)%n,n]});
+ return{V,F};
+}
+function baseMesh(k,tp){
+ const S=k=>k;
+ switch(k){
+  case 'cube':case 'cuboid':{const V=[];for(const z of[-1,1])for(const y of[-1,1])for(const x of[-1,1])V.push([x*.6,y*.6,z*.6]);
+   return mkPoly(V,[[0,1,3,2],[4,5,7,6],[0,1,5,4],[2,3,7,6],[0,2,6,4],[1,3,7,5]])}
+  case 'sphere':{const pr=[];for(let i=0;i<=12;i++){const a=-Math.PI/2+Math.PI*i/12;pr.push([Math.cos(a)*.95,Math.sin(a)*.95])}return lathe(pr,22)}
+  case 'hemi':{const pr=[[0,-.5],[.95,-.5]];for(let i=1;i<=8;i++){const a=Math.PI/2*i/8;pr.push([Math.cos(a)*.95,-.5+Math.sin(a)*.95])}return lathe(pr,22)}
+  case 'cyl':return lathe([[0,-.8],[.7,-.8],[.7,.8],[0,.8]],26);
+  case 'cone':return lathe([[0,-.8],[.8,-.8],[0,.8]],26);
+  case 'frus':return lathe([[0,-.8],[.8,-.8],[.8*tp,.8],[0,.8]],26);
+  case 'dcone':return lathe([[0,.8],[.8,.8],[0,0],[.8,-.8],[0,-.8]],26);
+  case 'bicone':return lathe([[0,-.9],[.8,0],[0,.9]],26);
+  case 'pyr4':return prismMesh(4,0,.9,.6);
+  case 'pyr3':return prismMesh(3,0,.95,.6);
+  case 'pri3':return prismMesh(3,1,.9,.6);
+  case 'pri6':return prismMesh(6,1,.8,.6);
+  case 'octa':{const V=[[.95,0,0],[-.95,0,0],[0,.95,0],[0,-.95,0],[0,0,.95],[0,0,-.95]];
+   return mkPoly(V,[[0,2,4],[2,1,4],[1,3,4],[3,0,4],[2,0,5],[1,2,5],[3,1,5],[0,3,5]])}
+ }
+}
+const SMC={},solidLayers={};
+function solidMesh(it){
+ const key=[it.sk,it.sx,it.sy,it.sz,it.tp].join('|');if(SMC[key])return SMC[key];
+ const M=baseMesh(it.sk,it.tp||.5);
+ M.V=M.V.map(v=>[v[0]*it.sx,v[1]*it.sy,v[2]*it.sz]);
+ M.rad=Math.max(.2,...M.V.map(v=>Math.hypot(v[0],v[1],v[2])));
+ const em={};
+ M.F.forEach((f,fi)=>{
+  let nx=0,ny=0,nz=0,cx=0,cy=0,cz=0;const L=f.p.length;
+  f.p.forEach((a,i)=>{const p=M.V[a],q=M.V[f.p[(i+1)%L]];nx+=(p[1]-q[1])*(p[2]+q[2]);ny+=(p[2]-q[2])*(p[0]+q[0]);nz+=(p[0]-q[0])*(p[1]+q[1]);cx+=p[0];cy+=p[1];cz+=p[2]});
+  cx/=L;cy/=L;cz/=L;
+  let rx=0,ry=0,rz=0;
+  if(f.ref==='ax'){rx=0;ry=cy;rz=0}else if(f.ref==='cap'){rx=cx;ry=cy-f.up;rz=cz}
+  if(nx*(cx-rx)+ny*(cy-ry)+nz*(cz-rz)<0){nx=-nx;ny=-ny;nz=-nz}
+  const m=Math.hypot(nx,ny,nz)||1;f.n=[nx/m,ny/m,nz/m];
+  f.p.forEach((a,i)=>{const b=f.p[(i+1)%L];if(a===b)return;const k2=a<b?a+'_'+b:b+'_'+a;(em[k2]=em[k2]||{a,b,f:[]}).f.push(fi)});
+ });
+ M.E=Object.values(em);SMC[key]=M;return M;
+}
+function rotM(rx,ry,rz){
+ const cx=Math.cos(rx),sx=Math.sin(rx),cy=Math.cos(ry),sy=Math.sin(ry),cz=Math.cos(rz),sz=Math.sin(rz);
+ const X=[[1,0,0],[0,cx,-sx],[0,sx,cx]],Y=[[cy,0,sy],[0,1,0],[-sy,0,cy]],Z=[[cz,-sz,0],[sz,cz,0],[0,0,1]];
+ const mm=(A,B)=>A.map(r=>[0,1,2].map(j=>r[0]*B[0][j]+r[1]*B[1][j]+r[2]*B[2][j]));
+ return mm(Z,mm(X,Y));
+}
+const mv=(M,v)=>[M[0][0]*v[0]+M[0][1]*v[1]+M[0][2]*v[2],M[1][0]*v[0]+M[1][1]*v[1]+M[1][2]*v[2],M[2][0]*v[0]+M[2][1]*v[1]+M[2][2]*v[2]];
+OBJ.solid=(c,it,w,h)=>{
+ const M=solidMesh(it),R=rotM(it.rx,it.ry,it.rz),s=Math.min(w,h)/2*.92/M.rad;
+ const pts=M.V.map(v=>{const q=mv(R,v);return[q[0]*s,-q[1]*s,q[2]]});
+ const fs=M.F.map(f=>{const n=mv(R,f.n);return{f,n,z:f.p.reduce((a,j)=>a+pts[j][2],0)/f.p.length}});
+ const base=hexRGB(it.c);c.lineJoin='round';
+ if(it.wire){
+  c.fillStyle=hexA(it.c,.08);
+  fs.filter(o=>o.n[2]>0).forEach(o=>{c.beginPath();o.f.p.forEach((j,i)=>i?c.lineTo(pts[j][0],pts[j][1]):c.moveTo(pts[j][0],pts[j][1]));c.closePath();c.fill()});
+  c.strokeStyle=it.c;
+  [false,true].forEach(front=>{c.beginPath();
+   M.E.forEach(e=>{const vis=e.f.some(i=>fs[i].n[2]>.001);if(vis===front){c.moveTo(pts[e.a][0],pts[e.a][1]);c.lineTo(pts[e.b][0],pts[e.b][1])}});
+   c.lineWidth=front?(M.smooth?1.1:2.4):1.3;c.globalAlpha=front?1:.7;c.setLineDash(front?[]:[6,5]);c.stroke()});
+  c.setLineDash([]);c.globalAlpha=1;return;
+ }
+ // حالت توپر: شیشه‌ای آبی و شفاف با سایه‌روشن تا حجم سه‌بعدی دیده شود
+ const L=[-.4,.6,.69],dk=base.map(v=>v*.42),lt=base.map(v=>v*.6+255*.4);
+ const shade=(n,sg)=>{const k=.15+.85*Math.max(0,(n[0]*L[0]+n[1]*L[1]+n[2]*L[2])*sg);return dk.map((v,i)=>Math.round(v+(lt[i]-v)*k))};
+ const tr=c.getTransform?c.getTransform():null,kk=tr?Math.min(4,Math.max(1,Math.hypot(tr.a,tr.b))):1;
+ const ow=Math.ceil(w*kk)+4,oh=Math.ceil(h*kk)+4;
+ const layer=(id,faces,sg,alpha)=>{
+  const oc=(solidLayers[id]=solidLayers[id]||document.createElement('canvas'));
+  if(oc.width!==ow||oc.height!==oh){oc.width=ow;oc.height=oh}
+  const g=oc.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,ow,oh);
+  g.setTransform(kk,0,0,kk,ow/2,oh/2);g.lineJoin='round';
+  faces.sort((a,b)=>a.z-b.z).forEach(o=>{const q=shade(o.n,sg);g.fillStyle=g.strokeStyle=`rgb(${q[0]},${q[1]},${q[2]})`;
+   g.beginPath();o.f.p.forEach((j,i)=>i?g.lineTo(pts[j][0],pts[j][1]):g.moveTo(pts[j][0],pts[j][1]));g.closePath();g.fill();g.lineWidth=1.2;g.stroke()});
+  c.save();c.globalAlpha=alpha;c.drawImage(oc,-ow/2/kk,-oh/2/kk,ow/kk,oh/kk);c.restore()};
+ layer('back',fs.filter(o=>o.n[2]<=0),-1,.3);
+ layer('front',fs.filter(o=>o.n[2]>0),1,.62);
+ // لبه‌ها: جلویی پررنگ، پشتی خط‌چین
+ const ec=`rgb(${Math.round(base[0]*.45)},${Math.round(base[1]*.45)},${Math.round(base[2]*.45)})`;
+ [false,true].forEach(front=>{c.beginPath();
+  M.E.forEach(e=>{if(Math.hypot(pts[e.a][0]-pts[e.b][0],pts[e.a][1]-pts[e.b][1])<.5)return;const nf=e.f.filter(i=>fs[i].n[2]>.001).length;
+   const sharp=!M.smooth||e.f.length<2||(()=>{const A=fs[e.f[0]].f.n,B=fs[e.f[1]].f.n;return A[0]*B[0]+A[1]*B[1]+A[2]*B[2]<.75})();
+   const vis=nf>0,sil=nf===1&&e.f.length===2;
+   if(front?(vis&&(sharp||sil)):(!vis&&sharp)){c.moveTo(pts[e.a][0],pts[e.a][1]);c.lineTo(pts[e.b][0],pts[e.b][1])}});
+  c.strokeStyle=ec;c.lineWidth=front?(M.smooth?1.8:2.2):1.2;c.globalAlpha=front?.95:.6;c.setLineDash(front?[]:[6,5]);c.stroke()});
+ c.setLineDash([]);c.globalAlpha=1;
+};
+function createSolid(k){
+ const d=SDIM[k];return place({t:'obj',k:'solid',sk:k,sx:d[0],sy:d[1],sz:d[2],tp:.5,rx:.5,ry:-.6,rz:0,wire:false,c:(color==='#1e293b'?'#2563eb':color)},Math.min(W,H)*.42);
+}
+let d3on=false,d3=null;
+function cur3d(){const p=P();let it=null;
+ if(pendingMove&&pendingMove.kind==='items'&&pendingMove.indices.length===1)it=p.items[pendingMove.indices[0]];
+ else if(selIdx.length===1&&!selSpecial.length)it=p.items[selIdx[0]];
+ return it&&it.t==='obj'&&it.k==='solid'?it:null}
+function sync3d(){
+ const it=cur3d(),b=$('ctl3d');if(!b)return;
+ if(!it){b.style.display='none';d3on=false;return}
+ b.style.display='flex';$('d3Btn').classList.toggle('on',d3on);
+ $('s3x').value=it.sx;$('s3y').value=it.sy;$('s3z').value=it.sz;$('s3t').value=it.tp||.5;
+ $('s3tw').style.display=it.sk==='frus'?'inline-flex':'none';
+}
+document.querySelectorAll('#ctl3d [data-r]').forEach(b=>b.onclick=()=>{const it=cur3d();if(!it)return;const r=b.dataset.r,st=Math.PI/12;
+ if(r==='ry-')it.ry-=st;if(r==='ry+')it.ry+=st;if(r==='rx-')it.rx-=st;if(r==='rx+')it.rx+=st;if(r==='rz-')it.rz-=st;if(r==='rz+')it.rz+=st;draw()});
+$('d3Btn').onclick=()=>{d3on=!d3on;$('d3Btn').classList.toggle('on',d3on)};
+$('wireBtn').onclick=()=>{const it=cur3d();if(it){it.wire=!it.wire;draw()}};
+[['s3x','sx'],['s3y','sy'],['s3z','sz'],['s3t','tp']].forEach(a=>$(a[0]).oninput=()=>{const it=cur3d();if(it){it[a[1]]=+$(a[0]).value;draw();if(selIdx.length)updateSelBox()}});
+
+/* ---------- ۹) شکل‌های دوبعدی ---------- */
+const SHP={circ:['دایره',1],semi:['نیم‌دایره',2],quad:['ربع‌دایره',1],ell:['بیضی',1.5],tri:['مثلث متساوی‌الاضلاع',1.155],iso:['مثلث متساوی‌الساقین',.9],rt:['مثلث قائم‌الزاویه',1.3],tri3:['مثلث مختلف‌الاضلاع',1],sq:['مربع',1],rect:['مستطیل',1.6],rho:['لوزی',1.4],par:['متوازی‌الاضلاع',1.7],trap:['ذوزنقه',1.6],trapr:['ذوزنقه قائم‌الزاویه',1.6],pent:['پنج‌ضلعی منتظم',1.05],hex:['شش‌ضلعی منتظم',1.15]};
+function triPts(sd){
+ const[a,b,cc]=sd,x=(b*b+cc*cc-a*a)/(2*cc),y=Math.sqrt(Math.max(1e-6,b*b-x*x));
+ const mn=Math.min(0,cc,x),mx=Math.max(0,cc,x);
+ const P3=[[0,0],[cc,0],[x,y]].map(p=>[(p[0]-mn)/(mx-mn)*2-1,(y-p[1])/y*2-1]);
+ return{p:P3,ar:(mx-mn)/y};
+}
+function shapePoly(it){
+ const k=it.sh,reg=(n,off)=>[...Array(n).keys()].map(i=>[Math.cos(off+2*Math.PI*i/n),Math.sin(off+2*Math.PI*i/n)]);
+ switch(k){
+  case 'tri':case 'iso':return[[0,-1],[1,1],[-1,1]];
+  case 'rt':return[[-1,-1],[-1,1],[1,1]];
+  case 'sq':case 'rect':return[[-1,-1],[1,-1],[1,1],[-1,1]];
+  case 'rho':return[[0,-1],[1,0],[0,1],[-1,0]];
+  case 'par':return[[-.6,-1],[1,-1],[.6,1],[-1,1]];
+  case 'trap':return[[-.5,-1],[.5,-1],[1,1],[-1,1]];
+  case 'trapr':return[[-1,-1],[.4,-1],[1,1],[-1,1]];
+  case 'pent':return reg(5,-Math.PI/2);
+  case 'hex':return reg(6,0);
+  case 'tri3':return triPts(it.sd).p;
+ }
+ return null;
+}
+OBJ.shape=(c,it,w,h)=>{
+ const k=it.sh,hw=w/2*.96,hh=h/2*.96;
+ c.lineWidth=it.lw||3;c.strokeStyle=it.c;c.beginPath();
+ if(k==='circ'||k==='ell')c.ellipse(0,0,hw,hh,0,0,7);
+ else if(k==='semi'){c.ellipse(0,hh,hw,h*.96,0,Math.PI,2*Math.PI);c.closePath()}
+ else if(k==='quad'){c.moveTo(-hw,hh);c.ellipse(-hw,hh,w*.96,h*.96,0,-Math.PI/2,0);c.closePath()}
+ else{const ps=shapePoly(it);ps.forEach((p,i)=>i?c.lineTo(p[0]*hw,p[1]*hh):c.moveTo(p[0]*hw,p[1]*hh));c.closePath()}
+ if(it.fill){c.fillStyle=hexA(it.c,.16);c.fill()}
+ c.stroke();
+ if(k==='rt'||k==='trapr'){const s=Math.min(hw,hh)*.22;c.lineWidth=(it.lw||3)*.6;c.strokeRect(-hw,hh-s,s,s)}
+ if(k==='tri3'&&it.lab){const ps=triPts(it.sd).p,nm=[['a',1,2,it.sd[0]],['b',0,2,it.sd[1]],['c',0,1,it.sd[2]]];
+  c.fillStyle=it.c;c.font=`700 ${Math.max(11,Math.min(w,h)*.09)}px Vazirmatn`;c.textAlign='center';
+  const cxm=(ps[0][0]+ps[1][0]+ps[2][0])/3*hw,cym=(ps[0][1]+ps[1][1]+ps[2][1])/3*hh;
+  nm.forEach(n=>{const mx=(ps[n[1]][0]+ps[n[2]][0])/2*hw,my=(ps[n[1]][1]+ps[n[2]][1])/2*hh;const dx=mx-cxm,dy=my-cym,L=Math.hypot(dx,dy)||1;
+   c.fillText(faN(n[3]),mx+dx/L*14,my+dy/L*14+4)})}
+};
+function shapeItem(k){
+ const o={t:'obj',k:'shape',sh:k,c:color,lw:Math.max(2,+$('wd').value),fill:false};
+ if(k==='tri3'){o.sd=[4,5,6];o.lab=true;return place(o,Math.min(W,H)*.4,triPts(o.sd).ar)}
+ return place(o,Math.min(W,H)*(SHP[k][1]>1.4?.42:.32),SHP[k][1]);
+}
+function openShape(it){
+ const sd=it.sd||[4,5,6];
+ const sl=(id,l,v)=>`<div style="font-size:13px">${l}: <b id="${id}v">${faN(v)}</b></div><input type="range" id="${id}" min="1" max="12" step="0.5" value="${v}" style="width:100%">`;
+ openOM('🔷 ویرایش شکل — '+SHP[it.sh][0],
+ (it.sh==='tri3'?`${sl('sa','ضلع a',sd[0])}${sl('sb','ضلع b',sd[1])}${sl('sc','ضلع c',sd[2])}<div id="shW" style="color:#dc2626;font-size:12px"></div><label style="font-size:13px"><input type="checkbox" id="shL" ${it.lab?'checked':''}> نمایش طول اضلاع</label>`
+  :`<div style="font-size:13px">نسبت عرض به ارتفاع: <b id="shArv">${faN(it.w/it.h)}</b></div><input type="range" id="shAr" min="0.3" max="3" step="0.05" value="${it.w/it.h}" style="width:100%">`)+
+ `<label style="font-size:13px"><input type="checkbox" id="shF" ${it.fill?'checked':''}> رنگ‌آمیزی داخل شکل</label>`,
+ ()=>{const f=$('shF').checked;
+  if(it.sh==='tri3'){const s=['sa','sb','sc'].map(i=>+$(i).value);const ok=s[0]<s[1]+s[2]&&s[1]<s[0]+s[2]&&s[2]<s[0]+s[1];$('shW').textContent=ok?'':'این سه طول، مثلث نمی‌سازند (مجموع هر دو ضلع باید از ضلع سوم بزرگ‌تر باشد).';
+   if(!ok)return null;return Object.assign({},it,{sd:s,fill:f,lab:$('shL').checked,w:200,h:200/triPts(s).ar})}
+  return Object.assign({},it,{fill:f,w:200*(+$('shAr').value),h:200})},
+ o=>{const nw=it.sh==='tri3'?it.w:o.w/o.h*it.h;snap();it.fill=o.fill;
+  if(it.sh==='tri3'){it.sd=o.sd;it.lab=o.lab;const cx=it.x+it.w/2,cy=it.y+it.h/2,ar=triPts(o.sd).ar,nh=it.w/ar;it.h=nh;it.x=cx-it.w/2;it.y=cy-nh/2}
+  else{const cx=it.x+it.w/2;it.w=it.h*(o.w/o.h);it.x=cx-it.w/2}
+  ui()},
+ {okTxt:'✓ اعمال',sync:()=>{['sa','sb','sc'].forEach(i=>{if($(i))$(i+'v').textContent=faN($(i).value)});if($('shAr'))$('shArv').textContent=faN($('shAr').value)}});
+}
+
+/* ---------- ۱۰) نمودارهای آماری ---------- */
+const CHT={bar:'میله‌ای',hist:'مستطیلی (histogram)',poly:'چندبر فراوانی',line:'خطی (شکسته)',pie:'دایره‌ای',radar:'راداری',bubble:'حبابی'};
+function niceMax(m){if(m<=0)return 1;const e=Math.pow(10,Math.floor(Math.log10(m))),f=m/e;return(f<=1?1:f<=2?2:f<=5?5:10)*e}
+OBJ.chart=(c,it,w,h)=>{
+ const ch=it.ch,rows=ch.rows,n=rows.length,t=ch.type,sc=Math.min(w,h)/300;
+ const F=v=>`600 ${Math.max(8,v*sc)}px Vazirmatn,Tahoma`;
+ c.fillStyle='#fff';c.strokeStyle='#cbd5e1';c.lineWidth=1.5;c.beginPath();c.rect(-w/2,-h/2,w,h);c.fill();c.stroke();
+ c.fillStyle='#0f172a';c.textAlign='center';c.textBaseline='middle';c.direction='rtl';
+ if(ch.title){c.font=F(15);c.fillText(ch.title,0,-h/2+h*.07)}
+ const vals=rows.map(r=>+r.v||0),L=-w/2+w*.14,Rr=w/2-w*.05,T=-h/2+h*.15,B=h/2-h*.17,pw=Rr-L,ph=B-T;
+ const col=i=>ch.multi||t==='pie'?PAL[i%PAL.length]:it.c;
+ if(t==='pie'){const tot=vals.reduce((a,b)=>a+Math.max(0,b),0)||1,r=Math.min(w*.3,(B-T)/2)*.98,cy=(T+B)/2+h*.02;let a0=-Math.PI/2;
+  vals.forEach((v,i)=>{const a1=a0+Math.max(0,v)/tot*2*Math.PI;c.fillStyle=PAL[i%PAL.length];c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.moveTo(0,cy);c.arc(0,cy,r,a0,a1);c.closePath();c.fill();c.stroke();
+   const m=(a0+a1)/2;c.fillStyle='#fff';c.font=F(11);c.fillText(faN(Math.round(Math.max(0,v)/tot*100))+'٪',Math.cos(m)*r*.62,cy+Math.sin(m)*r*.62);
+   c.fillStyle='#0f172a';c.font=F(11);c.fillText(rows[i].l,Math.cos(m)*r*1.2,cy+Math.sin(m)*r*1.14);a0=a1});return}
+ if(t==='radar'){const mx=niceMax(Math.max(...vals,1)),r=Math.min(pw,ph)/2*.82,cy=(T+B)/2+h*.01,cx=0;
+  c.strokeStyle='#cbd5e1';c.lineWidth=1;
+  for(let l=1;l<=4;l++){c.beginPath();for(let i=0;i<n;i++){const a=-Math.PI/2+2*Math.PI*i/n;const x=cx+Math.cos(a)*r*l/4,y=cy+Math.sin(a)*r*l/4;i?c.lineTo(x,y):c.moveTo(x,y)}c.closePath();c.stroke()}
+  for(let i=0;i<n;i++){const a=-Math.PI/2+2*Math.PI*i/n;c.beginPath();c.moveTo(cx,cy);c.lineTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r);c.stroke();c.fillStyle='#0f172a';c.font=F(11);c.fillText(rows[i].l,cx+Math.cos(a)*r*1.2,cy+Math.sin(a)*r*1.14)}
+  c.beginPath();vals.forEach((v,i)=>{const a=-Math.PI/2+2*Math.PI*i/n,q=Math.max(0,v)/mx;const x=cx+Math.cos(a)*r*q,y=cy+Math.sin(a)*r*q;i?c.lineTo(x,y):c.moveTo(x,y)});c.closePath();
+  c.fillStyle=hexA(it.c,.28);c.fill();c.strokeStyle=it.c;c.lineWidth=2.4;c.stroke();
+  vals.forEach((v,i)=>{const a=-Math.PI/2+2*Math.PI*i/n,q=Math.max(0,v)/mx;c.fillStyle=it.c;c.beginPath();c.arc(cx+Math.cos(a)*r*q,cy+Math.sin(a)*r*q,3.5,0,7);c.fill();
+   if(ch.vals){c.fillStyle='#0f172a';c.font=F(10);c.fillText(faN(v),cx+Math.cos(a)*(r*q+11*sc),cy+Math.sin(a)*(r*q+11*sc))}});return}
+ // نمودارهای دارای محور
+ const ys=t==='bubble'?rows.map(r=>+r.y||0):vals,xs=rows.map(r=>+r.v||0);
+ const ymax=niceMax(Math.max(...ys,1)),xmax=niceMax(Math.max(...xs,1));
+ c.strokeStyle='#e2e8f0';c.lineWidth=1;c.fillStyle='#475569';c.font=F(10);c.textAlign='right';
+ for(let i=0;i<=5;i++){const y=B-ph*i/5;c.beginPath();c.moveTo(L,y);c.lineTo(Rr,y);c.stroke();c.fillText(faN(ymax*i/5),L-5,y)}
+ let sw;
+ if(t==='bubble'){c.textAlign='center';for(let i=0;i<=5;i++){const x=L+pw*i/5;c.fillText(faN(xmax*i/5),x,B+12*sc)}
+  const ms=Math.max(...rows.map(r=>+r.s||0),1);
+  rows.forEach((r,i)=>{const x=L+pw*(+r.v||0)/xmax,y=B-ph*(+r.y||0)/ymax,rad=Math.sqrt((+r.s||0)/ms)*Math.min(pw,ph)*.11+3;c.fillStyle=hexA(PAL[i%PAL.length],.6);c.strokeStyle=PAL[i%PAL.length];c.lineWidth=1.5;c.beginPath();c.arc(x,y,rad,0,7);c.fill();c.stroke();
+   if(r.l){c.fillStyle='#0f172a';c.textAlign='center';c.font=F(10);c.fillText(r.l,x,y-rad-7)}})}
+ else{
+  const slots=t==='poly'?n+1:n;sw=pw/slots;const X=i=>L+sw*(i+(t==='poly'?1:.5));
+  c.textAlign='center';c.font=F(10);c.fillStyle='#0f172a';rows.forEach((r,i)=>c.fillText(r.l,X(i),B+13*sc));
+  const Y=v=>B-ph*Math.max(0,v)/ymax;
+  if(t==='bar'||t==='hist'||t==='poly'){const bw=t==='bar'?sw*.6:sw,al=t==='poly'?.22:1;
+   vals.forEach((v,i)=>{c.globalAlpha=al;c.fillStyle=col(i);c.fillRect(X(i)-bw/2,Y(v),bw,B-Y(v));if(t==='hist'){c.strokeStyle='#fff';c.lineWidth=1.5;c.strokeRect(X(i)-bw/2,Y(v),bw,B-Y(v))}c.globalAlpha=1})}
+  if(t==='poly'||t==='line'){c.strokeStyle=t==='poly'?'#dc2626':it.c;c.lineWidth=2.6;c.beginPath();
+   const pts=t==='poly'?[[L,B],...vals.map((v,i)=>[X(i),Y(v)]),[Rr,B]]:vals.map((v,i)=>[X(i),Y(v)]);
+   pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.stroke();
+   c.fillStyle=t==='poly'?'#dc2626':it.c;vals.forEach((v,i)=>{c.beginPath();c.arc(X(i),Y(v),3.8,0,7);c.fill()})}
+  if(ch.vals){c.fillStyle='#0f172a';c.font=F(10);vals.forEach((v,i)=>c.fillText(faN(v),X(i),Y(v)-8*sc))}}
+ c.strokeStyle='#0f172a';c.lineWidth=1.8;c.beginPath();c.moveTo(L,T-4);c.lineTo(L,B);c.lineTo(Rr+4,B);c.stroke();
+};
+const CHDEF={bar:[['الف',12],['ب',18],['ج',9],['د',15],['هـ',20]],hist:[['۰–۱۰',4],['۱۰–۲۰',9],['۲۰–۳۰',14],['۳۰–۴۰',8],['۴۰–۵۰',3]],poly:[['۰–۱۰',4],['۱۰–۲۰',9],['۲۰–۳۰',14],['۳۰–۴۰',8],['۴۰–۵۰',3]],line:[['فروردین',10],['اردیبهشت',16],['خرداد',12],['تیر',20],['مرداد',17]],pie:[['الف',40],['ب',25],['ج',20],['د',15]],radar:[['ریاضی',16],['فیزیک',12],['شیمی',14],['زیست',10],['ادبیات',18]],bubble:[['A',10,20,30],['B',25,40,60],['C',40,15,20],['D',55,35,45]]};
+function defRows(t){return CHDEF[t].map(r=>({l:r[0],v:r[1],y:r[2]||0,s:r[3]||0}))}
+function openChart(it){
+ const ch=it?JSON.parse(JSON.stringify(it.ch)):{type:'bar',title:'عنوان نمودار',rows:defRows('bar'),vals:true,multi:true};
+ let rows=ch.rows;
+ const tbl=()=>{const b=$('chT').value==='bubble';
+  return `<table style="width:100%;border-collapse:collapse;font-size:13px"><tr style="color:#64748b"><td>برچسب</td><td>${b?'x':'مقدار'}</td>${b?'<td>y</td><td>اندازه</td>':''}<td></td></tr>`+
+  rows.map((r,i)=>`<tr><td><input class="cl" data-i="${i}" value="${r.l}" style="width:100%;padding:4px;border:1px solid #cbd5e1;border-radius:6px"></td><td><input class="cv" type="number" step="any" value="${r.v}" style="width:70px;padding:4px;border:1px solid #cbd5e1;border-radius:6px"></td>${b?`<td><input class="cy" type="number" step="any" value="${r.y}" style="width:70px;padding:4px;border:1px solid #cbd5e1;border-radius:6px"></td><td><input class="cs" type="number" step="any" value="${r.s}" style="width:70px;padding:4px;border:1px solid #cbd5e1;border-radius:6px"></td>`:''}<td><button type="button" data-del="${i}" style="padding:2px 7px">✕</button></td></tr>`).join('')+`</table>`};
+ const read=()=>{const L=document.querySelectorAll('#chTb .cl'),V=document.querySelectorAll('#chTb .cv'),Y=document.querySelectorAll('#chTb .cy'),S=document.querySelectorAll('#chTb .cs');
+  rows=[...L].map((e,i)=>({l:e.value,v:+V[i].value||0,y:Y[i]?+Y[i].value||0:0,s:S[i]?+S[i].value||0:0}))};
+ const rebuild=()=>{$('chTb').innerHTML=tbl()};
+ openOM('📊 نمودار آماری',`<select id="chT" class="pdfPickSel">${Object.keys(CHT).map(k=>`<option value="${k}" ${k===ch.type?'selected':''}>${CHT[k]}</option>`).join('')}</select>
+ <input id="chTi" class="eqInput" placeholder="عنوان نمودار" value="${ch.title||''}">
+ <div style="display:flex;gap:12px;font-size:13px;flex-wrap:wrap"><label><input type="checkbox" id="chV" ${ch.vals?'checked':''}> نمایش مقدارها</label><label><input type="checkbox" id="chM" ${ch.multi?'checked':''}> رنگ‌های متفاوت (میله‌ای)</label></div>
+ <div id="chTb" style="max-height:170px;overflow:auto"></div><button type="button" id="chAdd">＋ افزودن ردیف</button>`,
+ ()=>{read();return{t:'obj',k:'chart',ch:{type:$('chT').value,title:$('chTi').value,rows:JSON.parse(JSON.stringify(rows)),vals:$('chV').checked,multi:$('chM').checked},c:it?it.c:color,w:420,h:300}},
+ o=>it?applyEdit(it,{ch:o.ch}):insertObj(place(o,Math.min(W,H)*.6,1.4)),
+ {okTxt:it?'✓ اعمال':'✓ درج روی تخته',init:rebuild,
+  sync:e=>{if(e.target.id==='chT'){read();const t=$('chT').value;if(!it||confirm('داده‌های نمونهٔ این نوع نمودار جایگزین شود؟'))rows=defRows(t);rebuild()}},
+  click:e=>{if(e.target.id==='chAdd'){read();rows.push({l:'جدید',v:5,y:5,s:10});rebuild();omPv()}
+   const d=e.target.closest('[data-del]');if(d){read();rows.splice(+d.dataset.del,1);if(!rows.length)rows.push({l:'-',v:0,y:0,s:0});rebuild();omPv()}}});
+}
+
+/* ---------- ۵) فرمول‌نویسی مانند MathType ---------- */
+const EQC=document.createElement('canvas').getContext('2d');
+let EQFA=true;
+const EQF=(sz,it)=>`${it?'italic ':''}${sz}px "Times New Roman","Cambria Math",Cambria,Georgia,serif`;
+const EQSYM={alpha:'α',beta:'β',gamma:'γ',delta:'δ',epsilon:'ε',theta:'θ',lambda:'λ',mu:'μ',pi:'π',sigma:'σ',phi:'φ',omega:'ω',rho:'ρ',tau:'τ',Delta:'Δ',Sigma:'Σ',Omega:'Ω',Pi:'Π',Theta:'Θ',Phi:'Φ',infty:'∞',pm:'±',mp:'∓',times:'×',cdot:'·',div:'÷',le:'≤',leq:'≤',ge:'≥',geq:'≥',ne:'≠',neq:'≠',approx:'≈',to:'→',rightarrow:'→',Rightarrow:'⇒',Leftrightarrow:'⇔',in:'∈',notin:'∉',subset:'⊂',cup:'∪',cap:'∩',emptyset:'∅',forall:'∀',exists:'∃',angle:'∠',perp:'⊥',parallel:'∥',triangle:'△',degree:'°',ldots:'…',cong:'≅',sim:'∼',therefore:'∴',partial:'∂',prime:'′'};
+const EQFN=['sin','cos','tan','cot','sec','csc','log','ln','lim','max','min','det','arcsin','arccos','arctan','sgn'];
+function eqParse(s){
+ let i=0,closeD='';
+ const sp=()=>{while(s[i]===' ')i++};
+ const rd=()=>{sp();if(s[i]==='{'){i++;return seq('}')}return[atom()]};
+ const raw=()=>{sp();if(s[i]!=='{')return s[i++]||'';let d=1,j=i+1;while(j<s.length&&d){if(s[j]==='{')d++;else if(s[j]==='}')d--;j++}const r=s.slice(i+1,j-1);i=j;return r};
+ function seq(end){const o=[];while(i<s.length){
+  if(end==='}'&&s[i]==='}'){i++;return o}
+  if(end==='R'&&s.startsWith('\\right',i)){i+=6;sp();let d=s[i++]||'';if(d==='\\')d=s[i++]||'';closeD=d;return o}
+  if(s[i]==='}'){i++;continue}
+  o.push(atom())}return o}
+ function cmd(nm){
+  if(nm==='frac'||nm==='dfrac')return{t:'frac',n:rd(),d:rd()};
+  if(nm==='sqrt'){let idx=null;sp();if(s[i]==='['){const j=s.indexOf(']',i);idx=eqParse(s.slice(i+1,j));i=j+1}return{t:'sqrt',x:rd(),n:idx}}
+  if(nm==='text'||nm==='mathrm')return{t:'txt',s:raw()};
+  if(nm==='overline')return{t:'ov',x:rd()};
+  if(nm==='vec')return{t:'vec',x:rd()};
+  if(nm==='left'){sp();let d=s[i++]||'';if(d==='\\')d=s[i++]||'';const o=d,inner=seq('R');return{t:'par',o,c:closeD,x:inner}}
+  if(nm==='begin'){const env=raw();const e=s.indexOf('\\end{'+env+'}',i);const body=s.slice(i,e<0?s.length:e);i=e<0?s.length:e+6+env.length;
+   const rows=body.split('\\\\').map(r=>r.split('&').map(cl=>eqParse(cl.trim()))).filter(r=>r.some(cl=>cl.length));return{t:'mat',env,rows}}
+  if(nm==='sum'||nm==='prod')return{t:'op',s:nm==='sum'?'∑':'∏',lim:1};
+  if(nm==='int')return{t:'op',s:'∫',lim:0};
+  if(EQFN.includes(nm))return{t:'fn',s:nm};
+  if(nm==='quad'||nm==='qquad')return{t:'sp',w:1};
+  if(EQSYM[nm])return{t:'c',s:EQSYM[nm]};
+  return{t:'txt',s:'\\'+nm}}
+ function atom(){
+  let n;const ch=s[i];
+  if(ch==='{'){i++;n={t:'g',c:seq('}')}}
+  else if(ch==='\\'){i++;const m=/^[a-zA-Z]+/.exec(s.slice(i));
+   if(!m){const x=s[i++]||'';n=x==='\\'?{t:'sp',w:0}:{t:'c',s:x}}else{i+=m[0].length;n=cmd(m[0])}}
+  else if(AR.test(ch)){let j=i;while(j<s.length&&(AR.test(s[j])||s[j]==='\u200c'||(s[j]===' '&&AR.test(s[j+1]||''))))j++;n={t:'txt',s:s.slice(i,j)};i=j}
+  else{i++;n=ch===' '?{t:'sp',w:.18}:{t:'c',s:ch}}
+  let sup=null,sub=null;
+  for(;;){let j=i;while(s[j]===' ')j++;if(s[j]==='^'){i=j+1;sup=rd()}else if(s[j]==='_'){i=j+1;sub=rd()}else break}
+  return sup||sub?{t:'sc',b:n,sup,sub}:n}
+ return seq(null);
+}
+const BIN='+−-±∓×·÷',REL='=<>≤≥≠≈→⇒⇔∈∉⊂≅∼';
+function seqL(list,sz){
+ const items=[];let prev=null;
+ list.forEach(n=>{
+  const L=eqLay(n,sz);let pl=0,pr=0;
+  if(n.t==='c'){
+   if(REL.includes(n.s)){pl=pr=.28*sz}
+   else if(BIN.includes(n.s)&&prev&&!(prev.t==='c'&&(BIN+REL+'(,[').includes(prev.s))){pl=pr=.2*sz}
+   else if(n.s===','){pr=.14*sz}}
+  items.push({L,pl,pr});prev=n});
+ let w=0,a=0,d=0;items.forEach(o=>{w+=o.pl+o.L.w+o.pr;a=Math.max(a,o.L.a);d=Math.max(d,o.L.d)});
+ return{w,a,d,f(g,x,y){let cx=x;items.forEach(o=>{cx+=o.pl;o.L.f(g,cx,y);cx+=o.L.w+o.pr})}};
+}
+function delim(g,ch,x,y0,y1,wd){
+ if(!ch||ch==='.'||ch==='')return;
+ const ym=(y0+y1)/2,H=y1-y0;g.save();g.lineWidth=Math.max(1,H*.035+.8);g.beginPath();
+ if(ch==='('){g.moveTo(x+wd*.75,y0);g.quadraticCurveTo(x-wd*.1,ym,x+wd*.75,y1)}
+ else if(ch===')'){g.moveTo(x+wd*.25,y0);g.quadraticCurveTo(x+wd*1.1,ym,x+wd*.25,y1)}
+ else if(ch==='['){g.moveTo(x+wd*.8,y0);g.lineTo(x+wd*.2,y0);g.lineTo(x+wd*.2,y1);g.lineTo(x+wd*.8,y1)}
+ else if(ch===']'){g.moveTo(x+wd*.2,y0);g.lineTo(x+wd*.8,y0);g.lineTo(x+wd*.8,y1);g.lineTo(x+wd*.2,y1)}
+ else if(ch==='|'){g.moveTo(x+wd/2,y0);g.lineTo(x+wd/2,y1)}
+ else{const m=ch==='}';if(m){g.translate(2*x+wd,0);g.scale(-1,1)}const q=H*.12,e=x+wd*.45;
+  g.moveTo(x+wd,y0);g.quadraticCurveTo(e,y0,e,y0+q);g.lineTo(e,ym-q);g.quadraticCurveTo(e,ym,x,ym);g.quadraticCurveTo(e,ym,e,ym+q);g.lineTo(e,y1-q);g.quadraticCurveTo(e,y1,x+wd,y1)}
+ g.stroke();g.restore();
+}
+function eqLay(n,sz){
+ if(Array.isArray(n))return seqL(n,sz);
+ const c=EQC,meas=(t,f,d)=>{c.font=f;c.direction=d||'ltr';return c.measureText(t).width};
+ const txtL=(s,font)=>{const t=EQFA?s.replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]):s;const w=meas(t,font,AR.test(t)?'rtl':'ltr'),rtl=AR.test(t);
+  return{w,a:sz*.74,d:sz*.24,f(g,x,y){g.font=font;g.direction=rtl?'rtl':'ltr';g.textAlign='left';g.textBaseline='alphabetic';g.fillText(t,x,y)}}};
+ switch(n.t){
+  case 'g':return seqL(n.c,sz);
+  case 'sp':{const w=n.w*sz;return{w,a:0,d:0,f(){}}}
+  case 'c':{let s=n.s;if(s==='-')s='−';const it=/[A-Za-z]/.test(s),font=AR.test(s)?`500 ${sz}px Vazirmatn`:EQF(sz,it);
+   const o=txtL(s,font);if(it)o.w+=sz*.05;return o}
+  case 'txt':return txtL(n.s,`500 ${sz}px Vazirmatn,Tahoma`);
+  case 'fn':{const o=txtL(n.s,EQF(sz,0));o.w+=sz*.14;return o}
+  case 'frac':{const s2=sz*.92,N=eqLay(n.n,s2),D=eqLay(n.d,s2),W=Math.max(N.w,D.w)+sz*.2,ax=sz*.3,gp=sz*.14;
+   return{w:W,a:ax+gp+N.a+N.d,d:Math.max(0,D.a+D.d+gp-ax),f(g,x,y){const by=y-ax;N.f(g,x+(W-N.w)/2,by-gp-N.d);D.f(g,x+(W-D.w)/2,by+gp+D.a);g.beginPath();g.lineWidth=Math.max(1,sz*.06);g.moveTo(x+sz*.04,by);g.lineTo(x+W-sz*.04,by);g.stroke()}}}
+  case 'sqrt':{const X=eqLay(n.x,sz),I=n.n?eqLay(n.n,sz*.55):null,hw=sz*.6,pad=sz*.1,top=X.a+sz*.16,bot=X.d+sz*.04;
+   const ix=I?Math.max(0,I.w-hw*.45):0;
+   return{w:ix+hw+X.w+pad,a:top+sz*.06,d:bot,f(g,x,y){x+=ix;const ty=y-top,by=y+bot,H=by-ty;g.beginPath();g.lineWidth=Math.max(1,sz*.055);g.lineJoin='miter';
+    g.moveTo(x,by-H*.42);g.lineTo(x+hw*.2,by-H*.47);g.lineTo(x+hw*.5,by);g.lineTo(x+hw,ty);g.lineTo(x+hw+X.w+pad,ty);g.stroke();
+    X.f(g,x+hw,y);if(I)I.f(g,x-ix+Math.max(0,hw*.45-I.w)*0+0,ty+H*.38)}}}
+  case 'ov':{const X=eqLay(n.x,sz);return{w:X.w,a:X.a+sz*.18,d:X.d,f(g,x,y){X.f(g,x,y);g.beginPath();g.lineWidth=Math.max(1,sz*.05);g.moveTo(x,y-X.a-sz*.1);g.lineTo(x+X.w,y-X.a-sz*.1);g.stroke()}}}
+  case 'vec':{const X=eqLay(n.x,sz);return{w:X.w,a:X.a+sz*.22,d:X.d,f(g,x,y){X.f(g,x,y);const yy=y-X.a-sz*.1;g.beginPath();g.lineWidth=Math.max(1,sz*.05);g.moveTo(x,yy);g.lineTo(x+X.w,yy);g.moveTo(x+X.w-sz*.12,yy-sz*.07);g.lineTo(x+X.w,yy);g.lineTo(x+X.w-sz*.12,yy+sz*.07);g.stroke()}}}
+  case 'op':{const gs=sz*(n.lim?1.35:1.75),font=EQF(gs,0);c.font=font;c.direction='ltr';const m=c.measureText(n.s),as=m.actualBoundingBoxAscent||gs*.7,ds=m.actualBoundingBoxDescent||gs*.2,ax=sz*.3;
+   return{w:m.width+sz*.08,a:ax+(as+ds)/2,d:Math.max(0,(as+ds)/2-ax),f(g,x,y){g.font=font;g.direction='ltr';g.textAlign='left';g.fillText(n.s,x,y-ax+(as-ds)/2)}}}
+  case 'sc':{const b=eqLay(n.b,sz),ss=sz*.7,U=n.sup?eqLay(n.sup,ss):null,Dn=n.sub?eqLay(n.sub,ss):null;
+   const lim=(n.b.t==='op'&&n.b.lim)||(n.b.t==='fn'&&n.b.s==='lim');
+   if(lim){const Wd=Math.max(b.w,U?U.w:0,Dn?Dn.w:0),gp=sz*.06;
+    return{w:Wd,a:b.a+(U?U.a+U.d+gp:0),d:b.d+(Dn?Dn.a+Dn.d+gp:0),f(g,x,y){b.f(g,x+(Wd-b.w)/2,y);if(U)U.f(g,x+(Wd-U.w)/2,y-b.a-gp-U.d);if(Dn)Dn.f(g,x+(Wd-Dn.w)/2,y+b.d+gp+Dn.a)}}}
+   const up=Math.max(sz*.4,b.a*.66),dn=Math.max(sz*.2,b.d+sz*.14),sw=Math.max(U?U.w:0,Dn?Dn.w:0)+sz*.03;
+   return{w:b.w+sw,a:Math.max(b.a,U?up+U.a:0),d:Math.max(b.d,Dn?dn+Dn.d:0),f(g,x,y){b.f(g,x,y);if(U)U.f(g,x+b.w,y-up);if(Dn)Dn.f(g,x+b.w,y+dn)}}}
+  case 'par':{const X=seqL(n.x,sz),wd=sz*(n.o==='{'||n.c==='}'?.45:.36),H=X.a+X.d+sz*.16,pad=sz*.06;
+   return{w:X.w+(n.o&&n.o!=='.'?wd:0)+(n.c&&n.c!=='.'?wd:0)+pad*2,a:X.a+sz*.08,d:X.d+sz*.08,f(g,x,y){let cx=x;if(n.o&&n.o!=='.'){delim(g,n.o,cx,y-X.a-sz*.08,y+X.d+sz*.08,wd);cx+=wd}cx+=pad;X.f(g,cx,y);cx+=X.w+pad;if(n.c&&n.c!=='.')delim(g,n.c,cx,y-X.a-sz*.08,y+X.d+sz*.08,wd)}}}
+  case 'mat':{const cells=n.rows.map(r=>r.map(cl=>eqLay(cl,sz))),nc=Math.max(...cells.map(r=>r.length));
+   const cw=[...Array(nc)].map((_,j)=>Math.max(...cells.map(r=>r[j]?r[j].w:0))),ra=cells.map(r=>Math.max(...r.map(o=>o.a),sz*.5)),rd=cells.map(r=>Math.max(...r.map(o=>o.d),sz*.2));
+   const gc=sz*.95,gr=sz*.32,Wm=cw.reduce((a,b)=>a+b,0)+(nc-1)*gc,Hm=ra.reduce((a,b)=>a+b,0)+rd.reduce((a,b)=>a+b,0)+(cells.length-1)*gr;
+   const D={pmatrix:['(',')'],bmatrix:['[',']'],Bmatrix:['{','}'],vmatrix:['|','|'],Vmatrix:['|','|'],cases:['{','']}[n.env]||['',''],wd=sz*.4,ax=sz*.3,left=n.env==='cases';
+   const lw=D[0]?wd+sz*.12:0,rw=D[1]?wd+sz*.12:0;
+   return{w:lw+Wm+rw,a:Hm/2+ax,d:Math.max(0,Hm/2-ax),f(g,x,y){const ty=y-Hm/2-ax;let cy=ty;
+    delim(g,D[0],x,ty-sz*.05,ty+Hm+sz*.05,wd);if(D[1])delim(g,D[1],x+lw+Wm+sz*.12,ty-sz*.05,ty+Hm+sz*.05,wd);
+    cells.forEach((r,i)=>{let cx=x+lw;r.forEach((o,j)=>{o.f(g,cx+(left?0:(cw[j]-o.w)/2),cy+ra[i]);cx+=cw[j]+gc});cy+=ra[i]+rd[i]+gr})}}}
+ }
+ return{w:0,a:0,d:0,f(){}};
+}
+const EQK={};
+function eqGet(s,fa2){const k=(fa2?1:0)+'|'+s;if(EQK[k])return EQK[k];EQFA=!!fa2;let L;try{L=seqL(eqParse(s),40)}catch(e){L={w:10,a:30,d:10,f(){}}}
+ if(Object.keys(EQK).length>300)for(const x in EQK)delete EQK[x];return EQK[k]=L}
+OBJ.eq=(c,it,w,h)=>{const L=eqGet(it.s,it.fa),s=w/(L.w+12);c.save();c.scale(s,s);c.fillStyle=c.strokeStyle=it.c;c.lineCap='butt';L.f(c,-L.w/2,(L.a-L.d)/2);c.restore()};
+function eqItem(s,fa2,fsz,col,mat){const L=eqGet(s,fa2),u=fsz/40;return{t:'obj',k:'eq',s,fa:fa2,c:col,w:Math.max(20,(L.w+12)*u),h:Math.max(20,(L.a+L.d+12)*u),lw0:L.w,mat:mat||null}}
+function eqResize(it,fa2,s){const L=eqGet(s,fa2),u=it.w/(it.lw0+12),cx=it.x+it.w/2,cy=it.y+it.h/2;it.s=s;it.fa=fa2;it.lw0=L.w;it.w=(L.w+12)*u;it.h=(L.a+L.d+12)*u;it.x=cx-it.w/2;it.y=cy-it.h/2}
+const EQ_STR=[['▢⁄▢','\\frac{|}{}'],['√','\\sqrt{|}'],['ⁿ√','\\sqrt[|]{}'],['xⁿ','^{|}'],['xₙ','_{|}'],['∑','\\sum_{|}^{}'],['∫','\\int_{|}^{}'],['lim','\\lim_{x \\to |}'],['( )','\\left(|\\right)'],['[ ]','\\left[|\\right]'],['{ }','\\left\\{|\\right.'],['|x|','\\left||\\right|'],['ماتریس','\\begin{pmatrix}|&\\\\&\\end{pmatrix}'],['دستگاه','\\begin{cases}|\\\\\\end{cases}'],['بردار','\\vec{|}'],['خط‌بالا','\\overline{|}'],['متن','\\text{|}']];
+const EQ_SYM=['\\pi','\\theta','\\alpha','\\beta','\\gamma','\\lambda','\\mu','\\sigma','\\omega','\\Delta','\\pm','\\times','\\cdot','\\div','\\le','\\ge','\\ne','\\approx','\\infty','\\to','\\Rightarrow','\\Leftrightarrow','\\degree','\\angle','\\triangle','\\perp','\\parallel','\\cong','\\sim','\\in','\\cup','\\cap','\\emptyset','\\forall','\\exists','\\therefore','\\sin ','\\cos ','\\tan ','\\cot ','\\log ','\\ln '];
+const EQ_TPL=[['درجه دوم','x=\\frac{-b\\pm\\sqrt{b^{2}-4ac}}{2a}'],['دلتا','\\Delta=b^{2}-4ac'],['فیثاغورس','a^{2}+b^{2}=c^{2}'],['مربع مجموع','(a+b)^{2}=a^{2}+2ab+b^{2}'],['اتحاد مزدوج','a^{2}-b^{2}=(a-b)(a+b)'],['مکعب مجموع','(a+b)^{3}=a^{3}+3a^{2}b+3ab^{2}+b^{3}'],['sin²+cos²','\\sin^{2}x+\\cos^{2}x=1'],['حد','\\lim_{x \\to a}\\frac{f(x)-f(a)}{x-a}'],['مشتق','f\'(x)=\\lim_{h \\to 0}\\frac{f(x+h)-f(x)}{h}'],['انتگرال','\\int_{a}^{b}f(x)\\ dx'],['میانگین','\\overline{x}=\\frac{\\sum x_{i}}{n}'],['ترکیب','C(n,r)=\\frac{n!}{r!(n-r)!}'],['فاصلهٔ دو نقطه','d=\\sqrt{(x_{2}-x_{1})^{2}+(y_{2}-y_{1})^{2}}'],['مساحت دایره','S=\\pi r^{2}']];
+function openEq(it){
+ const o={s:it?it.s:'x=\\frac{-b\\pm\\sqrt{b^{2}-4ac}}{2a}',fa:it?it.fa:true,fs:it?Math.round(it.w/(it.lw0+12)*40):44};
+ openOM('∑ ویرایشگر فرمول (مثل MathType / Equation)',
+ `<div class="tplGrid">${EQ_STR.map((b,i)=>`<button type="button" class="tplBtn" data-s="${i}">${b[0]}</button>`).join('')}</div>
+ <div class="tplGrid">${EQ_SYM.map((b,i)=>`<button type="button" class="tplBtn" data-y="${i}">${eqSymShow(b)}</button>`).join('')}</div>
+ <div class="tplGrid">${EQ_TPL.map((b,i)=>`<button type="button" class="tplBtn" data-t="${i}" style="background:#ecfdf5">${b[0]}</button>`).join('')}</div>
+ <textarea id="eqIn" class="eqInput" rows="3" dir="ltr" style="text-align:left;font-family:Consolas,monospace;font-size:14px" spellcheck="false">${o.s.replace(/</g,'&lt;')}</textarea>
+ <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-size:13px"><label>اندازهٔ حروف: <input type="range" id="eqSz" min="20" max="120" value="${o.fs}" style="width:120px"></label><label><input type="checkbox" id="eqFa" ${o.fa?'checked':''}> ارقام فارسی</label></div>`,
+ ()=>{const s=$('eqIn').value.trim();if(!s)return null;return eqItem(s,$('eqFa').checked,+$('eqSz').value,it?it.c:color,null)},
+ n=>{if(it){applyEditEq(it,n.s,n.fa,+$('eqSz').value)}else{insertObj(place(n,n.w,n.w/n.h))}},
+ {okTxt:it?'✓ اعمال':'✓ درج روی تخته',
+  click:e=>{const ta=$('eqIn');let ins=null,back=0;
+   const bs=e.target.closest('[data-s]'),by=e.target.closest('[data-y]'),bt=e.target.closest('[data-t]');
+   if(bs)ins=EQ_STR[+bs.dataset.s][1];else if(by)ins=EQ_SYM[+by.dataset.y];else if(bt){ta.value=EQ_TPL[+bt.dataset.t][1];return}
+   if(ins===null)return;
+   const p=ins.indexOf('|');let txt=ins,cur=ins.length;if(p>=0){txt=ins.replace('|','');cur=p}
+   const a=ta.selectionStart,b=ta.selectionEnd;ta.value=ta.value.slice(0,a)+txt+ta.value.slice(b);ta.focus();ta.setSelectionRange(a+cur,a+cur)}});
+}
+function eqSymShow(s){const m=/^\\([a-zA-Z]+)/.exec(s);return m&&EQSYM[m[1]]?EQSYM[m[1]]:s.replace('\\','')}
+function applyEditEq(it,s,fa2,fsz){snap();const L0=eqGet(it.s,it.fa),u=fsz/40;it.fs=fsz;const L=eqGet(s,fa2);const cx=it.x+it.w/2,cy=it.y+it.h/2;it.s=s;it.fa=fa2;it.lw0=L.w;it.w=(L.w+12)*u;it.h=(L.a+L.d+12)*u;it.x=cx-it.w/2;it.y=cy-it.h/2;it.mat=null;ui()}
+
+/* ---------- ۱۱) ماتریس ---------- */
+function matLatex(m){
+ const cell=t=>{t=(t||'').trim();const q=/^([^\/\s{}]+)\/([^\/\s{}]+)$/.exec(t);return q?`\\frac{${q[1]}}{${q[2]}}`:t};
+ const br={'(':'pmatrix','[':'bmatrix','|':'vmatrix','{':'Bmatrix','':'matrix'}[m.br]||'pmatrix';
+ return(m.name?m.name+'=':'')+`\\begin{${br}}`+m.cells.map(r=>r.map(cell).join('&')).join('\\\\')+`\\end{${br}}`;
+}
+function openMat(it){
+ const m=it&&it.mat?JSON.parse(JSON.stringify(it.mat)):{r:2,c:2,br:'(',name:'',cells:[['۱','۲'],['۳','۴']]};
+ const read=()=>{const r=Math.max(1,Math.min(8,+$('mtR').value||1)),c=Math.max(1,Math.min(8,+$('mtC').value||1));
+  const old=[...document.querySelectorAll('#mtG input')].map(e=>e.value),oc=m.c;
+  const cells=[];for(let i=0;i<r;i++){cells.push([]);for(let j=0;j<c;j++){const idx=i*oc+j;cells[i].push(i<m.r&&j<oc&&old[idx]!==undefined?old[idx]:'')}}
+  m.cells=cells;m.r=r;m.c=c;};
+ const grid=()=>{$('mtG').style.gridTemplateColumns=`repeat(${m.c},64px)`;$('mtG').innerHTML=m.cells.map(r=>r.map(v=>`<input value="${v}" dir="ltr" style="width:64px;padding:6px;text-align:center;border:1px solid #94a3b8;border-radius:6px;font-size:14px">`).join('')).join('')};
+ openOM('▦ درج ماتریس',`<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:13px">
+  <label>سطر: <input type="number" id="mtR" min="1" max="8" value="${m.r}" style="width:56px;padding:4px"></label>
+  <label>ستون: <input type="number" id="mtC" min="1" max="8" value="${m.c}" style="width:56px;padding:4px"></label>
+  <label>نوع قاب: <select id="mtB"><option value="(" ${m.br==='('?'selected':''}>( )</option><option value="[" ${m.br==='['?'selected':''}>[ ]</option><option value="|" ${m.br==='|'?'selected':''}>| | (دترمینان)</option><option value="{" ${m.br==='{'?'selected':''}>{ }</option><option value="" ${m.br===''?'selected':''}>بدون قاب</option></select></label>
+  <label>نام (مثلاً A): <input id="mtN" value="${m.name||''}" dir="ltr" style="width:60px;padding:4px"></label></div>
+  <div style="font-size:12px;color:#64748b">درایه‌ها را پر کنید؛ می‌توانید عبارت مثل x^2 یا کسر مثل 1/2 بنویسید.</div>
+  <div id="mtG" style="display:grid;gap:6px;overflow:auto;direction:ltr;justify-content:center"></div>`,
+ ()=>{read();m.br=$('mtB').value;m.name=$('mtN').value.trim();return eqItem(matLatex(m),true,44,it?it.c:color,JSON.parse(JSON.stringify(m)))},
+ n=>{if(it){snap();applyEditEq(it,n.s,true,Math.round(it.w/(it.lw0+12)*40));it.mat=n.mat;ui()}else insertObj(place(n,n.w,n.w/n.h))},
+ {okTxt:it?'✓ اعمال':'✓ درج روی تخته',init:grid,
+  sync:e=>{if(e.target.id==='mtR'||e.target.id==='mtC'){read();grid()}}});
+}
+
+
+/* ---------- ▤ جدول (سطر و ستون دلخواه) ---------- */
+const TB_MAX=20;
+function tbCellLatex(t){t=(t||'').trim();if(!t)return '';
+ if(AR.test(t)&&t.indexOf('\\')<0)return '\\text{'+t.replace(/[{}]/g,'')+'}';
+ const q=/^([^\/\s{}]+)\/([^\/\s{}]+)$/.exec(t);return q?`\\frac{${q[1]}}{${q[2]}}`:t}
+OBJ.table=(c,it,w,h)=>{
+ const tb=it.tb,r=tb.r,n=tb.c,cw=w/n,ch=h/r,x0=-w/2,y0=-h/2,lw=Math.max(1.2,Math.min(3,(it.lw||2)*.6));
+ if(tb.hdr){c.save();c.fillStyle=hexA(it.c,.13);c.fillRect(x0,y0,w,ch);c.restore()}
+ if(tb.hdc){c.save();c.fillStyle=hexA(it.c,.13);c.fillRect(x0,y0+(tb.hdr?ch:0),cw,h-(tb.hdr?ch:0));c.restore()}
+ c.strokeStyle=it.c;c.fillStyle=it.c;c.lineCap='butt';c.lineJoin='miter';
+ c.lineWidth=lw;c.beginPath();
+ for(let i=0;i<=r;i++){c.moveTo(x0,y0+i*ch);c.lineTo(x0+w,y0+i*ch)}
+ for(let j=0;j<=n;j++){c.moveTo(x0+j*cw,y0);c.lineTo(x0+j*cw,y0+h)}
+ c.stroke();
+ if(tb.hdr){c.lineWidth=lw*1.8;c.beginPath();c.moveTo(x0,y0+ch);c.lineTo(x0+w,y0+ch);c.stroke()}
+ const base=(tb.fs||28)/40;
+ for(let i=0;i<r;i++)for(let j=0;j<n;j++){
+  const t=tbCellLatex((tb.cells[i]||[])[j]);if(!t)continue;
+  const L=eqGet(t,true),lh=L.a+L.d;if(!(L.w>0))continue;
+  const sc=Math.min(base,(cw-8)/L.w,(ch-6)/Math.max(lh,1));
+  c.save();c.translate(x0+j*cw+cw/2,y0+i*ch+ch/2);c.scale(sc,sc);c.fillStyle=c.strokeStyle=it.c;
+  L.f(c,-L.w/2,(L.a-L.d)/2);c.restore()}
+};
+function tbMake(tb,col,lw){return{t:'obj',k:'table',tb:JSON.parse(JSON.stringify(tb)),c:col,lw:lw,w:tb.c*100,h:tb.r*50}}
+function openTable(it){
+ const tb=it?JSON.parse(JSON.stringify(it.tb)):{r:3,c:4,hdr:true,hdc:false,fs:28,cells:[]};
+ const fill=()=>{const a=[];for(let i=0;i<tb.r;i++){a.push([]);for(let j=0;j<tb.c;j++)a[i].push((tb.cells[i]||[])[j]||'')}tb.cells=a};
+ fill();
+ const readCells=()=>{const ins=[...document.querySelectorAll('#tbG input')];if(ins.length!==tb.r*tb.c)return;
+  tb.cells=[];for(let i=0;i<tb.r;i++){tb.cells.push([]);for(let j=0;j<tb.c;j++)tb.cells[i].push(ins[i*tb.c+j].value)}};
+ const setSize=(r,n)=>{readCells();tb.r=Math.max(1,Math.min(TB_MAX,r|0||1));tb.c=Math.max(1,Math.min(TB_MAX,n|0||1));fill();
+  $('tbR').value=tb.r;$('tbC').value=tb.c;grid();pick(0,0,true)};
+ const grid=()=>{const g=$('tbG');g.style.gridTemplateColumns=`repeat(${tb.c},minmax(54px,1fr))`;
+  g.innerHTML=tb.cells.map(r=>r.map(v=>`<input value="${String(v).replace(/"/g,'&quot;')}" dir="ltr" style="width:100%;min-width:0;padding:5px;text-align:center;border:1px solid #94a3b8;border-radius:6px;font-size:13px">`).join('')).join('')};
+ const PR=10,PC=10;
+ const pick=(r,n,final)=>{ // r,n = اندازهٔ در حال انتخاب؛ هنگام عدم کشیدن، اندازهٔ فعلی جدول را نشان می‌دهد
+  const R=r||tb.r,C=n||tb.c;
+  document.querySelectorAll('#tbP i').forEach(e=>{const i=+e.dataset.i,j=+e.dataset.j;e.style.background=(i<R&&j<C)?'#6366f1':'#fff'});
+  $('tbPl').textContent=`${faN(R)} سطر × ${faN(C)} ستون`};
+ let drag=false;
+ openOM(it?'▤ ویرایش جدول':'▤ درج جدول',`<div style="font-size:12px;color:#64748b">برای انتخاب اندازه روی مربع‌ها بکشید، یا عدد دلخواه (تا ${faN(TB_MAX)}) را بنویسید:</div>
+  <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start">
+   <div><div id="tbP" style="display:grid;grid-template-columns:repeat(${PC},18px);gap:3px;direction:ltr;touch-action:none;user-select:none">${Array.from({length:PR*PC},(_,k)=>`<i data-i="${(k/PC)|0}" data-j="${k%PC}" style="display:block;width:18px;height:18px;border:1px solid #6366f1;border-radius:3px;background:#fff"></i>`).join('')}</div>
+    <div id="tbPl" style="font-size:13px;font-weight:700;text-align:center;margin-top:4px"></div></div>
+   <div style="display:flex;flex-direction:column;gap:8px;font-size:13px">
+    <label>سطر: <input type="number" id="tbR" min="1" max="${TB_MAX}" value="${tb.r}" style="width:60px;padding:4px"></label>
+    <label>ستون: <input type="number" id="tbC" min="1" max="${TB_MAX}" value="${tb.c}" style="width:60px;padding:4px"></label>
+    <label><input type="checkbox" id="tbH" ${tb.hdr?'checked':''}> سطر اول سرتیتر</label>
+    <label><input type="checkbox" id="tbHc" ${tb.hdc?'checked':''}> ستون اول سرتیتر</label>
+    <label>اندازهٔ نوشته: <input type="range" id="tbF" min="14" max="60" value="${tb.fs||28}" style="width:110px"></label></div></div>
+  <div style="font-size:12px;color:#64748b">خانه‌ها را پر کنید (می‌توانید x^2 یا کسر مثل 1/2 بنویسید؛ خالی هم می‌ماند):</div>
+  <div id="tbG" style="display:grid;gap:5px;max-height:150px;overflow:auto;direction:ltr"></div>`,
+ ()=>{readCells();tb.hdr=$('tbH').checked;tb.hdc=$('tbHc').checked;tb.fs=+$('tbF').value;return tbMake(tb,it?it.c:color,it?it.lw:Math.max(2,+$('wd').value))},
+ o=>{if(it){const cx=it.x+it.w/2,cy=it.y+it.h/2,w0=it.w,oldR=it.tb.r,oldC=it.tb.c;applyEdit(it,{tb:o.tb});
+    if(oldR!==o.tb.r||oldC!==o.tb.c){it.h=Math.max(30,w0*(o.tb.r*50)/(o.tb.c*100));it.y=cy-it.h/2;it.x=cx-it.w/2}ui()}
+   else insertObj(place(o,Math.min(W,H)*.6,o.w/o.h))},
+ {okTxt:it?'✓ اعمال':'✓ درج روی تخته',
+  init:()=>{grid();pick(0,0);const P=$('tbP');
+   const at=e=>{const t=document.elementFromPoint(e.clientX,e.clientY);return t&&t.dataset&&t.dataset.i!==undefined?[+t.dataset.i+1,+t.dataset.j+1]:null};
+   P.onpointerdown=e=>{const a=at(e);if(!a)return;drag=true;P.setPointerCapture(e.pointerId);pick(a[0],a[1])};
+   P.onpointermove=e=>{if(!drag)return;const a=at(e);if(a)pick(a[0],a[1])};
+   P.onpointerup=e=>{if(!drag)return;drag=false;const a=at(e);if(a){setSize(a[0],a[1]);omPv()}else pick(0,0)}},
+  sync:e=>{const id=e.target.id;if(id==='tbR'||id==='tbC')setSize(+$('tbR').value,+$('tbC').value)}});
+}
+
+/* ---------- ۱۲) نمادهای ورد ---------- */
+const SYMS={'ریاضی':'± ∓ × ÷ · ∘ √ ∛ ∜ ∞ ≠ ≈ ≡ ≤ ≥ ≪ ≫ ∝ ∑ ∏ ∫ ∬ ∮ ∂ ∇ ∆ ∈ ∉ ⊂ ⊃ ⊆ ⊇ ∪ ∩ ∅ ∀ ∃ ∄ ¬ ∧ ∨ ⇒ ⇔ ∴ ∵ ℕ ℤ ℚ ℝ ℂ ⌊ ⌋ ⌈ ⌉ ‰ % ′ ″ ½ ⅓ ¼ ¾ ² ³ ⁿ ₁ ₂ ₃ ⁺ ⁻ ⁰ ¹'.split(' '),
+ 'یونانی':'α β γ δ ε ζ η θ ι κ λ μ ν ξ ο π ρ σ τ υ φ χ ψ ω Γ Δ Θ Λ Ξ Π Σ Φ Ψ Ω'.split(' '),
+ 'فلش':'← → ↑ ↓ ↔ ↕ ⇐ ⇒ ⇑ ⇓ ⇔ ↖ ↗ ↘ ↙ ↩ ↪ ↺ ↻ ➔ ➜ ➤ ➡ ⬅ ⬆ ⬇'.split(' '),
+ 'هندسه':'∠ ∟ ⊥ ∥ ≅ ∼ △ ▲ □ ■ ◇ ◆ ○ ● ◯ ⬠ ⬡ ⌒ ° ★ ☆ ▼ ◀ ▶ ⟂'.split(' '),
+ 'متفرقه':'© ® ™ § ¶ † ‡ • … « » ‹ › “ ” ‘ ’ € £ ¥ ¢ $ ✓ ✔ ✗ ✘ ✚ ☺ ☻ ♠ ♣ ♥ ♦ ♪ ♫ ☎ ✉ ✂ ✎ ☀ ☁ ☂ ❄ ⚠ ؟ ؛ ، ـ'.split(' ')};
+function openSym(){
+ let tab=Object.keys(SYMS)[0];
+ const draw=()=>{$('syT').innerHTML=Object.keys(SYMS).map(k=>`<button type="button" data-tab="${k}" class="${k===tab?'on':''}">${k}</button>`).join('');
+  $('syG').innerHTML=SYMS[tab].map(s=>`<button type="button" class="tplBtn" data-ch="${s}" style="font-size:18px;min-width:38px">${s}</button>`).join('')};
+ openOM('Ω درج نماد (مثل Symbol در ورد)',`<div id="syT" style="display:flex;gap:6px;flex-wrap:wrap"></div><div id="syG" class="tplGrid" style="max-height:200px;overflow:auto"></div>
+ <input id="syIn" class="eqInput" placeholder="نمادهای انتخابی اینجا جمع می‌شوند..." style="font-size:20px">
+ <label style="font-size:13px">اندازه: <input type="range" id="sySz" min="20" max="120" value="48"></label>`,
+ null,()=>{const s=$('syIn').value;if(!s)return;const z=+$('sySz').value;snap();const idx=P().items.length;
+  P().items.push({t:'text',c:color,x:CX+s.length*z*.3,y:CY-z,z,rot:0,s});ui();beginPendingItems([idx])},
+ {nopv:true,init:draw,click:e=>{const t=e.target.closest('[data-tab]');if(t){tab=t.dataset.tab;draw();return}const b=e.target.closest('[data-ch]');if(b){const i=$('syIn');i.value+=b.dataset.ch;i.focus()}}});
+}
+// فرمول‌های روی تخته که به‌صورت متن قدیمی هستند همچنان کار می‌کنند
+
+/* ---------- ویرایش آیتم‌ها ---------- */
+function editItem(it){
+ if(!it||it.t!=='obj')return;
+ if(it.k==='angle')openAngle(it);else if(it.k==='func')openFunc(it);else if(it.k==='trig')openTrig(it);
+ else if(it.k==='chart')openChart(it);else if(it.k==='eq'){it.mat?openMat(it):openEq(it)}else if(it.k==='shape')openShape(it);else if(it.k==='table')openTable(it);
+}
+const editable=it=>it&&it.t==='obj'&&it.k!=='solid';
+$('mEdit').onclick=()=>{if(selIdx.length===1)editItem(P().items[selIdx[0]])};
+$('editNowBtn').onclick=()=>{if(pendingMove&&pendingMove.kind==='items'&&pendingMove.indices.length===1){const it=P().items[pendingMove.indices[0]];fixPending();editItem(it)}};
+cv.addEventListener('dblclick',e=>{
+ if(!(tool==='sel'||pendingMove||tool==='ptr'))return;
+ const q=pos(e),its=P().items;for(let i=its.length-1;i>=0;i--){if(editable(its[i])&&hit(its[i],q)){editItem(its[i]);return}}
+});
+
+/* ---------- ربط دکمه‌ها ---------- */
+$('angBtn').onclick=()=>{fixPending();openAngle(null)};
+$('trigBtn').onclick=()=>{fixPending();openTrig(null)};
+$('chartBtn').onclick=()=>{fixPending();openChart(null)};
+$('eqBtn').onclick=()=>{fixPending();openEq(null)};
+$('matBtn').onclick=()=>{fixPending();openMat(null)};
+$('tblBtn').onclick=()=>{fixPending();openTable(null)};
+$('symBtn').onclick=()=>{fixPending();openSym()};
+$('fnMenu').onchange=e=>{const k=e.target.value;e.target.value='';if(!k)return;fixPending();insertObj(funcFromKey(k))};
+$('solidMenu').onchange=e=>{const k=e.target.value;e.target.value='';if(!k)return;fixPending();insertObj(createSolid(k))};
+$('shapeMenu').onchange=e=>{const k=e.target.value;e.target.value='';if(!k)return;fixPending();insertObj(shapeItem(k))};
+$('fnMenu').innerHTML='<option value="">📈 درج تابع...</option>'+Object.keys(FNS).map(k=>`<option value="${k}">${FNAMES[k]}</option>`).join('');
+$('solidMenu').innerHTML='<option value="">🧊 درج حجم سه‌بعدی...</option>'+Object.keys(SOLIDS).map(k=>`<option value="${k}">${SOLIDS[k]}</option>`).join('');
+$('shapeMenu').innerHTML='<option value="">🔷 درج شکل دوبعدی...</option>'+Object.keys(SHP).map(k=>`<option value="${k}">${SHP[k][0]}</option>`).join('');
+
+/* ---------- ۳) درج و فعال‌سازی فایل HTML ---------- */
+(function(){
+ let win=null;const inp=document.createElement('input');inp.type='file';inp.accept='.html,.htm,text/html';inp.hidden=true;document.body.appendChild(inp);
+ function close(){if(win){win.remove();win=null}$('htmlBtn').classList.remove('on');$('htmlBtn').textContent='🌐 درج HTML'}
+ $('htmlBtn').onclick=()=>{if(win){close();return}fixPending();inp.click()};
+ inp.onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const txt=await f.text();open(txt,f.name)};
+ function open(txt,name){
+  win=document.createElement('div');win.id='htmlWin';
+  win.innerHTML=`<div class="hwBar"><b>🌐 ${name.replace(/</g,'')}</b><span><button data-a="max">⛶ بزرگ‌نمایی</button><button data-a="x">✕ غیرفعال‌سازی</button></span></div><iframe sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-popups allow-downloads"></iframe><div class="hwGrip"></div>`;
+  $('app').appendChild(win);win.querySelector('iframe').srcdoc=txt;
+  $('htmlBtn').classList.add('on');$('htmlBtn').textContent='⏹ غیرفعال‌سازی HTML';
+  const bar=win.querySelector('.hwBar'),grip=win.querySelector('.hwGrip'),ifr=win.querySelector('iframe');
+  let big=false,sv=null;
+  win.querySelector('[data-a=x]').onclick=close;
+  win.querySelector('[data-a=max]').onclick=()=>{if(!big){sv=[win.style.left,win.style.top,win.style.width,win.style.height];Object.assign(win.style,{left:'0',top:'0',width:AW+'px',height:AH+'px'})}else{[win.style.left,win.style.top,win.style.width,win.style.height]=sv}big=!big};
+  const drag=(el,fn)=>el.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;e.preventDefault();el.setPointerCapture(e.pointerId);ifr.style.pointerEvents='none';
+   let l=toApp(e.clientX,e.clientY);const mv2=ev=>{const a=toApp(ev.clientX,ev.clientY);fn(a[0]-l[0],a[1]-l[1]);l=a};
+   const up=()=>{el.removeEventListener('pointermove',mv2);el.removeEventListener('pointerup',up);ifr.style.pointerEvents=''};el.addEventListener('pointermove',mv2);el.addEventListener('pointerup',up)});
+  drag(bar,(dx,dy)=>{win.style.left=win.offsetLeft+dx+'px';win.style.top=win.offsetTop+dy+'px'});
+  drag(grip,(dx,dy)=>{win.style.width=Math.max(200,win.offsetWidth+dx)+'px';win.style.height=Math.max(150,win.offsetHeight+dy)+'px'});
+ }
+})();
+
+
+fit();ui();
+</script>
+</body>
+</html>
